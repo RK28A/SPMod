@@ -376,6 +376,18 @@ static void tick(void) {
         SGLyricsClipComposition composition = (SGLyricsClipComposition)SGInt(SGKeyLockScreenLyricsLook, SGLyricsClipWords);
         NSURL *motion = overMotion && composition == SGLyricsClipWords && [sg_motionURI isEqualToString:SGURIString(state.track.URI)] ? sg_motion : nil;
         if (motion && motionFailed(motion)) motion = nil;
+        // Lines only over a moving artwork: a track without one shows its cover alone on the lock screen.
+        BOOL moving = overMotion && sg_motion && [sg_motionURI isEqualToString:SGURIString(state.track.URI)] && !motionFailed(sg_motion);
+        if (!moving) {
+            static NSString *told;
+            if (![told isEqualToString:trackID]) {
+                told = trackID;
+                SGLog(@"lock lyrics: %@ has no moving artwork, the cover shows alone", trackID);
+            }
+            clear();
+            SGLockMotionShowPlain(YES);
+            return;
+        }
         NSString *look = SGLyricsClipLook(motion, style, composition);
         // Spotify's request block for its cover, read on main and kept once it is this track's.
         if (!sg_cover) {

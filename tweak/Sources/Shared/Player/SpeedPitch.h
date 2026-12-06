@@ -21,6 +21,9 @@ BOOL SGPlayerPitchAvailable(void);
 #define SGKeyPitchFollowsSpeed @"spotifyglass.speedPitch.follows"
 #define SGKeySpeedPitchSongs @"spotifyglass.speedPitch.songs"
 #define SGKeyFadeOnPause @"spotifyglass.speedPitch.fadeOnPause"
+// On unless switched off: each song keeps what was set while it played (speed, pitch, reverb, bass, boost,
+// saturation), and a song with nothing kept plays with none of it.
+#define SGKeySpeedPitchPerSong @"spotifyglass.speedPitch.perSong"
 BOOL SGPlayerPitchFollowsSpeed(void);
 void SGSetPlayerPitchFollowsSpeed(BOOL follows);
 BOOL SGPlayerFadeOnPause(void);

@@ -480,6 +480,7 @@ static NSString *summaryText(float speed, BOOL speedShown, float pitch, BOOL fol
 
 - (void)saturateChanged {
     SGDSPSetSaturationOn(_saturate.on);
+    SGPlayerSaveSongSpeedPitchIfKept();
     SGPlayFeedback(SGFeedbackDetent);
     [self resize];
     [self showValues];
@@ -532,6 +533,7 @@ static NSString *summaryText(float speed, BOOL speedShown, float pitch, BOOL fol
         if (slider == _bass) SGDSPSetBassBoost(value);
         else if (slider == _boost) SGDSPSetSoundBoost(value);
         else SGDSPSetSaturationDrive(value);
+        SGPlayerSaveSongSpeedPitchIfKept();
     } else {
         float amount = roundf(slider.value);
         if (amount == _shownReverb) return;
@@ -578,6 +580,7 @@ static NSString *summaryText(float speed, BOOL speedShown, float pitch, BOOL fol
     _shownBass = 0;
     SGDSPSetBassBoost(0);
     [_bass setValue:0 animated:YES];
+    SGPlayerSaveSongSpeedPitchIfKept();
     [self showValues];
 }
 
@@ -585,6 +588,7 @@ static NSString *summaryText(float speed, BOOL speedShown, float pitch, BOOL fol
     _shownBoost = 0;
     SGDSPSetSoundBoost(0);
     [_boost setValue:0 animated:YES];
+    SGPlayerSaveSongSpeedPitchIfKept();
     [self showValues];
 }
 
@@ -592,6 +596,7 @@ static NSString *summaryText(float speed, BOOL speedShown, float pitch, BOOL fol
     _shownDrive = 4;
     SGDSPSetSaturationDrive(4);
     [_drive setValue:4 animated:YES];
+    SGPlayerSaveSongSpeedPitchIfKept();
     [self showValues];
 }
 

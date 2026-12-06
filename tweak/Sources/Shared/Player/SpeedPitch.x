@@ -456,6 +456,37 @@ static NSDictionary<NSString *, NSDictionary *> *savedSongsDict(void) {
     return [dict isKindOfClass:NSDictionary.class] ? dict : @{};
 }
 
+static NSDictionary *currentEntry(void) {
+    return @{
+        @"speed": @(sg_speed),
+        @"pitch": @(sg_semitones),
+        @"follows": @(sg_follows),
+        @"reverb": @(SGDSPNumber(SGKeyDSPReverbAmount)),
+        @"bass": @(SGDSPBassBoost()),
+        @"boost": @(SGDSPSoundBoost()),
+        @"saturation": @(SGDSPSaturationOn()),
+        @"drive": @(SGDSPSaturationDrive()),
+    };
+}
+
+// Nothing changed from how a song plays untouched: no entry is kept for it.
+static BOOL neutral(NSDictionary *entry) {
+    return fabs([entry[@"speed"] doubleValue] - 1) < 0.001 && ([entry[@"follows"] boolValue] || fabs([entry[@"pitch"] doubleValue]) < 0.01)
+        && [entry[@"reverb"] doubleValue] == 0 && [entry[@"bass"] doubleValue] == 0 && [entry[@"boost"] doubleValue] == 0
+        && ![entry[@"saturation"] boolValue];
+}
+
+static BOOL perSong(void) {
+    return SGEnabled(SGKeySpeedPitchPerSong);
+}
+
+static void storeEntry(NSString *uri, NSDictionary *entry) {
+    NSMutableDictionary *all = [savedSongsDict() mutableCopy];
+    if (entry) all[uri] = entry;
+    else [all removeObjectForKey:uri];
+    [NSUserDefaults.standardUserDefaults setObject:all forKey:SGKeySpeedPitchSongs];
+}
+
 BOOL SGPlayerKeepForCurrentSong(void) {
     NSString *uri = currentSongURI();
     return uri.length && [savedSongsDict()[uri] isKindOfClass:NSDictionary.class];
@@ -463,32 +494,33 @@ BOOL SGPlayerKeepForCurrentSong(void) {
 
 void SGPlayerSaveSongSpeedPitchIfKept(void) {
     NSString *uri = currentSongURI();
-    if (!uri.length || !SGPlayerKeepForCurrentSong()) return;
-    NSMutableDictionary *all = [savedSongsDict() mutableCopy];
-    all[uri] = @{
-        @"speed": @(sg_speed),
-        @"pitch": @(sg_semitones),
-        @"follows": @(sg_follows),
-        @"reverb": @(SGDSPNumber(SGKeyDSPReverbAmount)),
-    };
-    [NSUserDefaults.standardUserDefaults setObject:all forKey:SGKeySpeedPitchSongs];
+    if (!uri.length) return;
+    NSDictionary *entry = currentEntry();
+    if (perSong()) {
+        storeEntry(uri, neutral(entry) ? nil : entry);
+        return;
+    }
+    if (SGPlayerKeepForCurrentSong()) storeEntry(uri, entry);
 }
 
 void SGSetPlayerKeepForCurrentSong(BOOL keep) {
     NSString *uri = currentSongURI();
     if (!uri.length) return;
-    NSMutableDictionary *all = [savedSongsDict() mutableCopy];
-    if (keep) {
-        all[uri] = @{
-            @"speed": @(sg_speed),
-            @"pitch": @(sg_semitones),
-            @"follows": @(sg_follows),
-            @"reverb": @(SGDSPNumber(SGKeyDSPReverbAmount)),
-        };
-    } else {
-        [all removeObjectForKey:uri];
-    }
-    [NSUserDefaults.standardUserDefaults setObject:all forKey:SGKeySpeedPitchSongs];
+    storeEntry(uri, keep ? currentEntry() : nil);
+}
+
+// A song's kept settings, or none of them for a song with nothing kept.
+static void applyEntry(NSDictionary *entry) {
+    BOOL fol = entry ? [entry[@"follows"] boolValue] : sg_follows;
+    if (entry) SGSetPlayerPitchFollowsSpeed(fol);
+    SGSetPlayerSpeed(entry[@"speed"] ? [entry[@"speed"] doubleValue] : 1.0);
+    if (!fol) SGSetPlayerPitch(entry ? [entry[@"pitch"] floatValue] : 0.0f);
+    SGDSPSetReverbAmount(entry ? [entry[@"reverb"] doubleValue] : 0.0);
+    SGDSPSetBassBoost(entry ? [entry[@"bass"] doubleValue] : 0.0);
+    SGDSPSetSoundBoost(entry ? [entry[@"boost"] doubleValue] : 0.0);
+    if (entry[@"drive"]) SGDSPSetSaturationDrive([entry[@"drive"] doubleValue]);
+    if ([entry[@"saturation"] boolValue] != SGDSPSaturationOn()) SGDSPSetSaturationOn([entry[@"saturation"] boolValue]);
+    [NSNotificationCenter.defaultCenter postNotificationName:SGSpeedPitchChangedNotification object:nil];
 }
 
 @interface SGSpeedPitchSongWatcher : NSObject <SGPlayerStateObserver>
@@ -518,18 +550,15 @@ void SGSetPlayerKeepForCurrentSong(BOOL keep) {
     NSDictionary *entry = savedSongsDict()[uri];
     if ([entry isKindOfClass:NSDictionary.class]) {
         _lastWasKept = YES;
-        BOOL fol = [entry[@"follows"] boolValue];
-        SGSetPlayerPitchFollowsSpeed(fol);
-        SGSetPlayerSpeed(entry[@"speed"] ? [entry[@"speed"] doubleValue] : 1.0);
-        if (!fol) SGSetPlayerPitch([entry[@"pitch"] floatValue]);
-        if (entry[@"reverb"]) SGDSPSetReverbAmount([entry[@"reverb"] doubleValue]);
-        [NSNotificationCenter.defaultCenter postNotificationName:SGSpeedPitchChangedNotification object:nil];
-    } else if (_lastWasKept) {
+        SGLog(@"speed and pitch: %@ plays with its kept settings %@", uri, entry);
+        applyEntry(entry);
+    } else if (_lastWasKept || perSong()) {
+        BOOL changed = !neutral(currentEntry());
         _lastWasKept = NO;
-        SGSetPlayerSpeed(1.0);
-        SGSetPlayerPitch(0.0f);
-        SGDSPSetReverbAmount(0.0);
-        [NSNotificationCenter.defaultCenter postNotificationName:SGSpeedPitchChangedNotification object:nil];
+        if (changed) {
+            SGLog(@"speed and pitch: %@ has nothing kept, plain", uri);
+            applyEntry(nil);
+        }
     }
 }
 @end
