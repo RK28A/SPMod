@@ -143,7 +143,7 @@ void SGRGlassSheetMirrorEntrance(UIScrollView *list, UIView *row) {
 void SGRGlassSheetFollow(UIScrollView *list) {
     SGRGlassSheet *sheet = sheetOf(list, NO);
     if (!sheet) return;
-    UIView *container = sheet.container;
+    UIVisualEffectView *container = sheet.container;
     if (!SGRGlassGrouped()) {
         // Switched off, or the glass spared: each row makes a card of its own again on its next pass.
         if (!container.superview && !sheet.cards.count) return;
