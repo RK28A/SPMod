@@ -714,3 +714,12 @@ titles and sets `hidden` up the header's chain); SGRSheetFix (it paints every cl
 glass sheets included); the fork's Ambient and local Canvas (SPMod has its own Ambient, and the track editor
 already stores a clip per track); Lossless Soulseek (a client that downloads music from a peer-to-peer network);
 the feedback page, the intro and the element inspector (the fork's own housekeeping).
+
+**Spotify's play button in a playlist's header stays concealed.** Three trees of the owner's (2026-12-06, a
+playlist with nothing loaded, the same scrolled, and after a first track) show one page, one list and one
+header each, with nothing drawn twice among the views, and the now playing bar's container hidden at its own
+64 points when nothing is loaded: the note above that blamed that container for a second copy of the page was
+wrong, and its empty mask changes nothing seen. What the third tree does show is `header-play-button` no longer
+hidden and taking touches once a track plays, over the right end of the mod's row of buttons: Spotify shows it
+again as playback starts, with no layout pass for the hook to conceal it on. `PlaylistHeader.x` marks the
+button when it conceals it (`concealPlay`) and keeps `setHidden:` and `setUserInteractionEnabled:` to that.
