@@ -8,11 +8,16 @@ On top of this base, SPMod adds its own settings menu and theme system.
 
 ## Taurus 2
 
-Game Mode (`tweak/Sources/Shared/GameMode/`), the player's title colour (`Shared/PlayerTitleColor/`) and the
-particle themes (`Shared/Themes3D/SGTheme3DOverlay.*`, `SGThemes3DPage.*`) come from Taurus 2
-(<https://gitlab.com/useriscoolb/taurus-3>), from the copy its author handed over on 2026-12-06 with the license
-below. Changed here: the names shown, the keys the themes are stored under, the title colour left off until one
-is chosen, and how the themes are opened and put back at launch. That license says of itself that it covers only
+These come from Taurus 2 (<https://gitlab.com/useriscoolb/taurus-3>), from the copy its author handed over on
+2026-12-06 with the license below, each adapted to SPMod (names shown, keys, defaults, where it is opened from):
+
+- Game Mode (`tweak/Sources/Shared/GameMode/`), the player's title colour (`Shared/PlayerTitleColor/`) and the
+  particle themes (`Shared/Themes3D/SGTheme3DOverlay.*`, `SGThemes3DPage.*`);
+- Flashlight Sync (`Shared/FlashlightSync/`) and the TV / AirPlay and CarPlay pages (`Shared/AirPlay/`), with
+  their lines in `Shared/Player/VideoSwitch.x` and `Shared/LiveActivity/LiveActivity.x`;
+- the animated playlist cover (`Redesigned/Playlist/PlaylistMotion.*` and its part of `PlaylistHeader.x`);
+- the full track editor (`Shared/LocalFiles/TrackEditor.m`, cut from the fork's `EditInfoMenu.x`);
+- NOVA (`Shared/NOVA/`), and the recipe `scripts/build-nova.sh` follows to build its engine. That license says of itself that it covers only
 contributions whose copyright holder authorizes it; nothing else of that project is used.
 
 > MIT License
@@ -35,3 +40,10 @@ contributions whose copyright holder authorizes it; nothing else of that project
 >
 > Scope: This license applies only to original contributions for which the copyright holder authorizes MIT
 > licensing. Existing third-party licenses and copyright notices remain applicable.
+
+## llama.cpp
+
+NOVA's engine is llama.cpp (<https://github.com/ggml-org/llama.cpp>), MIT License, Copyright (c) 2023-2026 The
+ggml authors. It is not in this repository: `scripts/build-nova.sh` fetches the pinned commit and builds it
+into `vendor/nova/`, and the tweak links it. The model NOVA runs (LiquidAI LFM2.5-1.2B-Instruct, GGUF) is not
+shipped either; the app downloads it from huggingface.co when asked, under Liquid AI's own license.

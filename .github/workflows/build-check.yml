@@ -12,6 +12,7 @@ on:
       - "tweak/**"
       - "extension/LiveActivity/**"
       - "scripts/check-layers.sh"
+      - "scripts/build-nova.sh"
       - ".github/workflows/build-check.yml"
 
 concurrency:
@@ -26,7 +27,7 @@ jobs:
     name: Compile tweak
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[check]')
     runs-on: macos-26-intel
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
 
@@ -51,11 +52,25 @@ jobs:
       - name: Install tools
         run: HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install make dpkg ldid
 
+      # NOVA's engine, llama.cpp at the commit scripts/build-nova.sh pins: built once, then kept. If it fails the
+      # tweak still builds, without NOVA.
+      - name: NOVA engine, kept between runs
+        uses: actions/cache@v4
+        with:
+          path: vendor/nova
+          key: nova-ios-${{ hashFiles('scripts/build-nova.sh') }}
+
+      - name: Build the NOVA engine
+        continue-on-error: true
+        run: bash scripts/build-nova.sh
+
       - name: Check import layering
         run: bash scripts/check-layers.sh || true
 
       - name: Build tweak
-        run: env -u MAKELEVEL gmake -C tweak package
+        run: |
+          env -u MAKELEVEL gmake -C tweak package
+          if [ -s vendor/nova/libnova.a ]; then echo "NOVA: compiled in"; else echo "::warning::NOVA left out: its engine did not build"; fi
 
       # The widget only builds with the IPA otherwise (scripts/build-extension.sh): its sources are checked here.
       - name: Typecheck the Live Activity widget

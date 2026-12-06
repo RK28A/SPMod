@@ -8,7 +8,6 @@
 // The rows under a switch stay where they are, grayed, while it is off. Each strength's slider plays a tap at the
 // new strength with each step, and the preview ripples with it.
 #import "Core/SGCore.h"
-#import "Shared/Flashlight/Flashlight.h"
 #import "Settings/SGModPage.h"
 #import "Settings/SGPageStyle.h"
 #import "Haptics.h"
@@ -164,14 +163,9 @@ static NSArray<SGModSection *> *sections(SGVibrationsPreview *preview, void (^ex
     SGModRow *systemOff = SGActionRow(@"Music Haptics is off in iOS", @"Tap to turn it on in Settings", explain);
     systemOff.visible = ^BOOL { return SGMusicHapticsInBackground() && !SGSystemMusicHapticsOn(); };
 
-    // Read with each tap, so it applies at once.
-    SGModRow *light = SGSwitchRow(@"Flashlight on the beat", @"A flash with each tap. It warms the phone, and rests when the phone is hot or in Low Power Mode", SGKeyFlashlightBeat);
-    light.waitsOn = SGKeyMusicHaptics;
-
     return @[
         SGSection(nil, @[SGWithSymbol(controls, @"hand.tap"), controlStrength]),
         SGSection(nil, @[SGWithSymbol(music, @"waveform"), musicStrength, follows, background, unlisted, status, systemOff]),
-        SGSection(nil, @[SGWithSymbol(light, @"flashlight.on.fill")]),
     ];
 }
 

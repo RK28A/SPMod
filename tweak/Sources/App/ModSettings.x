@@ -36,6 +36,12 @@
 #import "App/DevTools/Developer.h"
 #import "App/Performance/Performance.h"
 #import "Shared/GameMode/GameMode.h"
+#import "Shared/FlashlightSync/FlashlightSync.h"
+#import "Shared/AirPlay/AirPlay.h"
+#import "Redesigned/Playlist/PlaylistMotion.h"
+#ifdef SG_NOVA
+#import "Shared/NOVA/NOVA.h"
+#endif
 #import "Shared/PlayerTitleColor/PlayerTitleColor.h"
 #import "Shared/Themes3D/SGThemes3DPage.h"
 #import "Pages.h"
@@ -76,9 +82,33 @@ static UIViewController *extrasPage(void) {
     game.value = ^NSString *{ return SGGameModeEnabled() ? @"On" : @"Off"; };
     SGModRow *title = SGPageRow(@"Player title color", ^UIViewController *{ return SGPlayerTitleColorSettingsPage(); });
     SGModRow *themes = SGActionRow(@"3D themes", @"Particles over the whole app: snow, leaves, sparks. They warm the phone", ^{ showThemes3D(); });
-    return [[SGModPage alloc] initWithTitle:@"Extras" intro:nil sections:@[
-        SGSection(nil, @[SGWithSymbol(game, @"gamecontroller"), SGWithSymbol(title, @"paintbrush"), SGWithSymbol(themes, @"snowflake")]),
-    ] footer:@"From Taurus 2, under the MIT license its author gave it."];
+    NSMutableArray<SGModRow *> *look = [NSMutableArray arrayWithObjects:SGWithSymbol(title, @"paintbrush"), SGWithSymbol(themes, @"snowflake"), nil];
+    // The playlist's header is the redesign's, so its animated cover is too.
+    if (SGRedesignedUIStored()) {
+        SGModRow *cover = SGPageRow(@"Animated playlist cover", ^UIViewController *{ return SGPlaylistMotionSettingsPage(); });
+        cover.value = ^NSString *{ return SGPlaylistMotionEnabled() ? @"On" : @"Off"; };
+        [look addObject:SGWithSymbol(cover, @"play.rectangle")];
+    }
+
+    SGModRow *flash = SGPageRow(@"Flashlight Sync", ^UIViewController *{ return SGFlashlightSyncSettingsPage(); });
+    flash.value = ^NSString *{ return SGFlashlightSyncSummary(); };
+    flash.refreshOn = SGFlashlightSyncDidChangeNotification;
+    SGModRow *airPlay = SGPageRow(@"TV / AirPlay", ^UIViewController *{ return SGAirPlaySettingsPage(); });
+    airPlay.value = ^NSString *{ return SGAirPlayOutputActive() ? @"Connected" : @""; };
+    SGModRow *carPlay = SGPageRow(@"CarPlay", ^UIViewController *{ return SGCarPlaySettingsPage(); });
+    carPlay.value = ^NSString *{ return SGCarPlayOutputActive() ? @"Connected" : @""; };
+    NSMutableArray<SGModRow *> *sound = [NSMutableArray arrayWithObjects:SGWithSymbol(game, @"gamecontroller"),
+        SGWithSymbol(flash, @"flashlight.on.fill"), SGWithSymbol(airPlay, @"airplayvideo"), SGWithSymbol(carPlay, @"car"), nil];
+
+    NSMutableArray<SGModSection *> *sections = [NSMutableArray arrayWithObjects:SGSection(@"Look", look), SGSection(@"Sound and outputs", sound), nil];
+#ifdef SG_NOVA
+    SGModRow *nova = SGPageRow(@"NOVA AI DJ", ^UIViewController *{ return SGNOVAPage(); });
+    nova.value = ^NSString *{ return SGNOVAStatus(); };
+    [sections addObject:SGNotedSection(@"Assistant", @[SGWithSymbol(nova, @"sparkles")],
+        @"A language model that runs on the phone. Nothing is downloaded until you ask for it there.")];
+#endif
+    return [[SGModPage alloc] initWithTitle:@"Extras" intro:nil sections:sections
+        footer:@"From Taurus 2, under the MIT license its author gave it."];
 }
 
 @interface SGRootSettingsPage : SGModPage <UITextFieldDelegate>

@@ -36,6 +36,9 @@ NSDictionary<NSString *, id> *SGLocalFileEditFor(NSString *uri);
 BOOL SGLocalFileSaveEdit(NSString *uri, NSDictionary<NSString *, NSString *> *names, UIImage *cover, BOOL keepCover, NSError **error);
 // The small local-file info editor: title, artist and album only. No cover, motion or album-wide controls.
 UIViewController *SGLocalFileEditCanvasPage(NSString *uri);
+// TrackEditor.m: the full editor for a local file or a catalogue track (names, cover, animated artwork),
+// presented over `presenter`.
+void SGTrackPresentEditor(UIViewController *presenter, NSString *uri, NSString *albumURI, NSDictionary *metadata);
 // Where the stored covers are, and the one an edit names; nil when it names none.
 NSString *SGLocalFileCoversDirectory(void);
 NSString *SGLocalFileCoverPath(NSDictionary<NSString *, id> *edit);

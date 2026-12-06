@@ -691,3 +691,26 @@ session asked to mix with other apps), `Shared/PlayerTitleColor/` (a colour or a
 here it does nothing until one is chosen) and `Shared/Themes3D/` (a particle overlay on the window and its page;
 the fork's hooks on every page are replaced by `Themes3DLaunch.m`, which puts the theme back as the app comes to
 the front). They are under Mod Settings > Extras (`App/ModSettings.x`).
+
+**More from Taurus 2.** The rest of what the fork adds and SPMod can take, each adapted (NOTICE.md lists them):
+- `Shared/FlashlightSync/` takes the place of SPMod's own flashlight (`spotifyglass.flashlight.beat` is carried over
+  to `spotifyglass.flashlight.enabled`). It has its own analyser on a new pipeline stage, `SGAudioStageFlashlight`,
+  which returns at once while the switch is off. The torch rests on a hot phone and in Low Power Mode.
+- `Shared/AirPlay/` reads the audio route; `VideoSwitch.x` hides Switch to video on AirPlay when asked and puts it
+  back, and `LiveActivity.x` gives up the lyrics view for the queue on AirPlay or CarPlay when asked.
+- `Redesigned/Playlist/PlaylistMotion.*`: the playing track's clip in the playlist hero (`SGRPlaylistHero`), here
+  only on the page whose `spt_pageURI` is the player's context, and not while `SGPerfSpare()` holds.
+- `Shared/LocalFiles/TrackEditor.m` is the editor part of the fork's `EditInfoMenu.x` (names, cover, animated
+  artwork, stored by `SGTrackSaveEdit`). Edit info in the redesigned player's menu opens it for any track. The
+  fork's row in Spotify's context menus is not taken: it leans on a function of Speed and pitch SPMod has not.
+- `Shared/NOVA/` is compiled only when `vendor/nova/libnova.a` exists (`SG_NOVA`, tweak/Makefile).
+  `scripts/build-nova.sh` builds it from llama.cpp at a pinned commit, CPU only; both workflows run it and keep
+  the result in a cache. Unlike the fork, the bubble is off until switched on and the 731 MB model is only
+  downloaded from its row after a confirmation.
+
+Not taken, and why: RecSteer (its reordering only acts on arrays and dictionaries, and the contexts it is handed
+are neither, so it would hook playback twice for nothing); New Releases (it taps Home's pills by their English
+titles and sets `hidden` up the header's chain); SGRSheetFix (it paints every clear sheet opaque, the redesign's
+glass sheets included); the fork's Ambient and local Canvas (SPMod has its own Ambient, and the track editor
+already stores a clip per track); Lossless Soulseek (a client that downloads music from a peer-to-peer network);
+the feedback page, the intro and the element inspector (the fork's own housekeeping).

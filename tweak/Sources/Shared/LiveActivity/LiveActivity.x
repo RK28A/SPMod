@@ -6,6 +6,7 @@
 #import "Shared/Lyrics/Lyrics.h"
 #import "Shared/Player/NowPlayingExtras.h"
 #import "LiveActivity.h"
+#import "Shared/AirPlay/AirPlay.h"
 
 API_AVAILABLE(ios(17.0))
 @interface SGLiveActivityBridge : NSObject
@@ -286,6 +287,10 @@ static void tick(void) API_AVAILABLE(ios(17.0)) {
     checkSleepTimer(player, state, trackID);
 
     NSInteger view = SGInt(SGKeyLiveActivityView, SGLiveActivityLyrics);
+    // TV / AirPlay and CarPlay (from Taurus 2): the lyrics view can be given up for the queue on those outputs.
+    if (view == SGLiveActivityLyrics &&
+        ((SGAirPlayOutputActive() && !SGFlag(SGKeyAirPlayLyricsEnabled, YES)) ||
+         (SGCarPlayOutputActive() && !SGFlag(SGKeyCarPlayLyricsEnabled, YES)))) view = SGLiveActivityQueue;
     BOOL paused = state.isPaused;
     // Paused past the grace, the card goes; a skip's short pause does not take it down.
     static CFAbsoluteTime pausedSince;

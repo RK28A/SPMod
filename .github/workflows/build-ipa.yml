@@ -83,6 +83,18 @@ jobs:
           python3 -m pip install --break-system-packages pillow
           echo "path=$RUNNER_TEMP/icon.png" >> "$GITHUB_OUTPUT"
 
+      # NOVA's engine, llama.cpp at the commit scripts/build-nova.sh pins: built once, then kept. If it fails the
+      # tweak still builds, without NOVA.
+      - name: NOVA engine, kept between runs
+        uses: actions/cache@v4
+        with:
+          path: vendor/nova
+          key: nova-ios-${{ hashFiles('scripts/build-nova.sh') }}
+
+      - name: Build the NOVA engine
+        continue-on-error: true
+        run: bash scripts/build-nova.sh
+
       - run: make release ICON="${{ steps.icon.outputs.path }}"
 
       - uses: actions/upload-artifact@v5

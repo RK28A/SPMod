@@ -9,6 +9,8 @@
 // Spotify's stacks (AGENTS.md), and takes no touches and says nothing to VoiceOver.
 #import "Core/SGCore.h"
 #import "PlayerSettings.h"
+#import "Shared/AirPlay/AirPlay.h"
+#import <objc/runtime.h>
 
 static NSString *const kSwitchIdentifier = @"nowplaying-npv-musicvideos-switch";
 
@@ -28,6 +30,23 @@ static UIView *switchIn(UIView *root, int depth) {
     %orig;
     UIView *videoSwitch = switchIn(((UIViewController *)self).viewIfLoaded, 0);
     if (!videoSwitch) return;
+    // Hidden always by its own switch, or only while the sound goes to AirPlay (TV / AirPlay, from Taurus 2);
+    // what it was is kept so it comes back when AirPlay ends.
+    static char kWasKey;
+    static BOOL always;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ always = SGHidden(SGKeyHideVideoSwitch); });
+    NSArray<NSNumber *> *was = objc_getAssociatedObject(videoSwitch, &kWasKey);
+    if (!always && !(SGAirPlayOutputActive() && !SGFlag(SGKeyAirPlayShowVideoSwitch, YES))) {
+        if (!was) return;
+        videoSwitch.alpha = was[0].doubleValue;
+        videoSwitch.userInteractionEnabled = was[1].boolValue;
+        videoSwitch.accessibilityElementsHidden = was[2].boolValue;
+        objc_setAssociatedObject(videoSwitch, &kWasKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        return;
+    }
+    if (!was) objc_setAssociatedObject(videoSwitch, &kWasKey, @[@(videoSwitch.alpha), @(videoSwitch.userInteractionEnabled),
+                                                              @(videoSwitch.accessibilityElementsHidden)], OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     static BOOL logged;
     if (!logged) {
         logged = YES;
@@ -41,7 +60,7 @@ static UIView *switchIn(UIView *root, int depth) {
 
 %ctor {
     SGDebug(@"module Shared/Player/VideoSwitch.x on");
-    if (!SGHidden(SGKeyHideVideoSwitch)) return;
+    if (!SGHidden(SGKeyHideVideoSwitch) && SGFlag(SGKeyAirPlayShowVideoSwitch, YES)) return;
     %init;
     SGRequireClasses(@[@"_TtC20NowPlaying_ModesImpl20FloatingElementsUnit"]);
 }

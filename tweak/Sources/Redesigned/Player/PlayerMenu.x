@@ -686,13 +686,18 @@ static SGRPlayerMenuItem *fusionShuffleItem(SGRPlayerMenuTakeover *takeover) {
 }
 
 static SGRPlayerMenuItem *editInfoItem(void) {
-    NSString *track = SGKaraokePlayingTrack();
+    // The track this menu was opened for, so a change of track cannot send the edit elsewhere. Any catalogue
+    // track or local file takes the full editor from Taurus 2 (Shared/LocalFiles/TrackEditor.m): names, a cover
+    // and an animated artwork.
+    SPTPlayerTrack *playing = SGPlayerState().track;
+    NSString *uri = SGURIString(playing.URI);
+    NSDictionary *metadata = SGTrackOriginalMetadata(playing) ?: playing.metadata;
+    NSString *albumURI = [metadata[@"album_uri"] isKindOfClass:NSString.class] ? metadata[@"album_uri"] : nil;
     SGRPlayerMenuItem *item = [SGRPlayerMenuItem itemWithTitle:@"Edit info" image:symbol(@"square.and.pencil") action:nil];
     item.key = @"spotifyglass.playerEditInfo";
-    item.disabled = !SGLocalFileIs(track);
+    item.disabled = !SGLocalFileIs(uri) && ![uri hasPrefix:@"spotify:track:"];
     if (!item.disabled) {
         item.action = ^{
-            UIViewController *canvas = SGLocalFileEditCanvasPage(track);
             UIViewController *presenter = nil;
             for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
                 if (![scene isKindOfClass:UIWindowScene.class] || scene.activationState != UISceneActivationStateForegroundActive) continue;
@@ -703,8 +708,7 @@ static SGRPlayerMenuItem *editInfoItem(void) {
                 presenter = window.rootViewController;
                 break;
             }
-            while (presenter.presentedViewController) presenter = presenter.presentedViewController;
-            if (presenter) [presenter presentViewController:canvas animated:YES completion:nil];
+            if (presenter) SGTrackPresentEditor(presenter, uri, albumURI, metadata);
         };
     }
     return item;

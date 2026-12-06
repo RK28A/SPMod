@@ -26,6 +26,21 @@ Sources/Shared/AudioEffects/SGDSPCrossfeed.m_CFLAGS := -isystem $(SG_AUDIO)/libb
 Sources/Shared/AudioEffects/SGDSPLiveprog.m_CFLAGS := -isystem $(SG_AUDIO)/wdl/eel2
 Sources/Shared/Jam/LocalJam.x_CFLAGS := -Wno-deprecated-declarations
 
+# NOVA (Sources/Shared/NOVA) runs a language model through llama.cpp, which scripts/build-nova.sh builds into
+# vendor/nova. With the library there NOVA is compiled in and SG_NOVA says so to the settings; without it the
+# tweak builds as before, NOVA left out.
+SG_NOVA := ../vendor/nova
+ifneq ($(wildcard $(SG_NOVA)/libnova.a),)
+spotifyglass_FILES += $(shell find Sources/Shared/NOVA -name '*.mm' | sort)
+spotifyglass_CFLAGS += -DSG_NOVA=1 -I$(SG_NOVA)/include
+spotifyglass_CCFLAGS += -std=c++17
+spotifyglass_OBJ_FILES += $(SG_NOVA)/libnova.a
+spotifyglass_LDFLAGS += -lc++
+Sources/Shared/NOVA/NOVAEngine.mm_CFLAGS := -Wno-error
+else
+spotifyglass_FILES := $(filter-out Sources/Shared/NOVA/%,$(spotifyglass_FILES))
+endif
+
 include $(THEOS_MAKE_PATH)/tweak.mk
 
 spotifyglass.all.tweak.variables: sg-audio

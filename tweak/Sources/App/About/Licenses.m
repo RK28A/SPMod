@@ -31,8 +31,13 @@ UIViewController *SGLicensesPage(void) {
     SGModRow *mod = SGLinkRow(@"SPMod", @"Based on Taurus (MIT)", [SGRepoURL stringByAppendingString:@"/blob/main/LICENSE"]);
     SGModRow *bs2b = SGLinkRow(@"libbs2b", @"Crossfeed · MIT License", @"https://github.com/alexmarsev/libbs2b");
     SGModRow *wdl = SGLinkRow(@"WDL", @"Liveprog's EEL2 · zlib License", @"https://github.com/justinfrankel/WDL");
+    SGModRow *taurus2 = SGLinkRow(@"Taurus 2", @"Extras, Edit info, Flashlight Sync, NOVA · MIT License", @"https://gitlab.com/useriscoolb/taurus-3");
+    SGModRow *llama = SGLinkRow(@"llama.cpp", @"NOVA's engine · MIT License", @"https://github.com/ggml-org/llama.cpp");
     return [[SGModPage alloc] initWithTitle:@"Licenses" intro:@"The mod's own license, and the code from others it includes." sections:@[
         SGSection(nil, @[mod]),
+        SGNotedSection(nil, @[taurus2], [@"Copyright (c) 2026 the respective copyright holders of the original contributions licensed under MIT\n\n"
+                                         stringByAppendingString:kMIT]),
+        SGNotedSection(nil, @[llama], [@"Copyright (c) 2023-2026 The ggml authors\n\n" stringByAppendingString:kMIT]),
         SGNotedSection(nil, @[bs2b], [@"Copyright (c) 2005 Boris Mikhaylov\n\n" stringByAppendingString:kMIT]),
         SGNotedSection(nil, @[wdl], [@"Copyright (C) 2004-2013 Cockos Incorporated\nCopyright (C) 1999-2003 Nullsoft, Inc.\n\n"
                                      stringByAppendingString:kZlib]),
