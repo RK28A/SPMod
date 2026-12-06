@@ -40,6 +40,7 @@
 #import <pthread.h>
 #import <stdatomic.h>
 #import "Core/SGCore.h"
+#import "Shared/Flashlight/Flashlight.h"
 #import "Shared/Audio/SGAudioPipeline.h"
 #import "Shared/Player/SpeedPitch.h"
 #import "Haptics.h"
@@ -349,6 +350,7 @@ static void tellWatcher(float intensity, double lead) {
 static void tellBackdrop(float intensity, double lead) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(MAX(0, lead) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         SGBackdropBeat(intensity);
+        SGFlashlightBeat(intensity);
     });
 }
 

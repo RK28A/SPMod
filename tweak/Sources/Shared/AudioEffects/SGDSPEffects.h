@@ -32,6 +32,14 @@ SGDSPWide *SGDSPWideCreate(double rate, double levelPercent);
 void SGDSPWideSet(SGDSPWide *wide, double levelPercent);
 void SGDSPWideRun(void *wide, float *left, float *right, uint32_t frames);
 
+// The whole mix carried round the head ("8D"): panned on a circle, one turn in `seconds`, the ear it is away
+// from hearing it a little later and duller, and both duller while it passes behind. depth is 0 ... 100,
+// how much of the sound goes round; the rest stays where it was mixed.
+typedef struct SGDSPOrbit SGDSPOrbit;
+SGDSPOrbit *SGDSPOrbitCreate(double rate, double seconds, double depthPercent);
+void SGDSPOrbitSet(SGDSPOrbit *orbit, double seconds, double depthPercent);
+void SGDSPOrbitRun(void *orbit, float *left, float *right, uint32_t frames);
+
 typedef struct SGDSPCompander SGDSPCompander;
 SGDSPCompander *SGDSPCompanderCreate(double rate, double timeConstant, const double frequencies[7], const double gains[7]);
 void SGDSPCompanderSet(SGDSPCompander *compander, double timeConstant, const double gains[7]);

@@ -164,12 +164,12 @@ static SGDSPPresetValueKind keyKind(NSString *key) {
         NSMutableDictionary<NSString *, NSNumber *> *all = [NSMutableDictionary dictionary];
         for (NSString *k in @[SGKeyDSPCompander, SGKeyDSPBass, SGKeyDSPEqualizer, SGKeyDSPConvolver,
                               SGKeyDSPDDC, SGKeyDSPLiveprog, SGKeyDSPReverb, SGKeyDSPStereoWide,
-                              SGKeyDSPCrossfeed, SGKeyDSPTube])
+                              SGKeyDSPCrossfeed, SGKeyDSPOrbit, SGKeyDSPTube])
             all[k] = @(SGDSPPresetValueSwitch);
         for (NSString *k in @[SGKeyDSPPostGain, SGKeyDSPLimiterThreshold, SGKeyDSPLimiterRelease,
                               SGKeyDSPCompanderTime, SGKeyDSPBassGain, SGKeyDSPConvolverMode,
                               SGKeyDSPReverbPreset, SGKeyDSPReverbAmount, SGKeyDSPStereoWideLevel,
-                              SGKeyDSPCrossfeedMode, SGKeyDSPTubeDrive])
+                              SGKeyDSPCrossfeedMode, SGKeyDSPOrbitSeconds, SGKeyDSPOrbitDepth, SGKeyDSPTubeDrive])
             all[k] = @(SGDSPPresetValueNumber);
         for (NSString *k in @[SGKeyDSPCompanderGains, SGKeyDSPEqualizerGains]) all[k] = @(SGDSPPresetValueGain);
         all[SGKeyDSPGraphicEqNodes] = @(SGDSPPresetValueNodes);

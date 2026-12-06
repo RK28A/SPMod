@@ -675,3 +675,12 @@ screen (it was 3 s, always).
 **Warm before hot (majbranch).** `SGPerfSpare` answers YES from thermal state Fair on in Automatic, so the
 animated backgrounds drop to 15 frames a second before the phone is hot; `SGPerfPlainGlass` (hot in Automatic,
 always in Efficient) has `SGRGlassCard` draw the rows' cards as outlines instead of panes of glass.
+
+**From Taurus 2, written again.** The fork's source (0.60.5 for Spotify 9.1.90, PolyForm Strict in its own LICENSE)
+was read for what it does, and none of it is copied. Two of its features are here in the mod's own code. *8D audio*
+(`SGDSPOrbit` in `Shared/AudioEffects/SGDSPTone.m`, a slot of the engine between crossfeed and the convolver,
+keys `spotifyglass.dsp.orbit*`): the mix panned on a circle, the far ear later by up to 0.62 ms and duller, both
+duller behind. *Flashlight on the beat* (`Shared/Flashlight/`, `spotifyglass.flashlight.beat`, off by default):
+a 60 ms flash for each tap Music Haptics plays, never in the background, hot or in Low Power Mode. Not brought
+over: 3D themes, NOVA, Game Mode, RecSteer, the feedback page, the fork's intro, a video of one's own as a
+track's Canvas, animated playlist covers, the player's title colour, the New Releases tab.

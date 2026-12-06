@@ -45,6 +45,10 @@
 #define SGKeyDSPCrossfeed               @"spotifyglass.dsp.crossfeed"
 #define SGKeyDSPCrossfeedMode           @"spotifyglass.dsp.crossfeed.mode"      // SGDSPCrossfeedModeNames index
 
+#define SGKeyDSPOrbit                   @"spotifyglass.dsp.orbit"
+#define SGKeyDSPOrbitSeconds            @"spotifyglass.dsp.orbit.seconds"       // one turn round the head
+#define SGKeyDSPOrbitDepth              @"spotifyglass.dsp.orbit.depth"         // percent of the sound that goes round
+
 #define SGKeyDSPTube                    @"spotifyglass.dsp.tube"
 #define SGKeyDSPTubeDrive               @"spotifyglass.dsp.tube.drive"          // dB
 

@@ -17,7 +17,7 @@ enum { kScratchFrames = 4096 };
 // The switches of the effects, in the order they are set when everything is.
 static NSArray<NSString *> *effectSwitches(void) {
     return @[SGKeyDSPCompander, SGKeyDSPBass, SGKeyDSPEqualizer, SGKeyDSPGraphicEq, SGKeyDSPConvolver, SGKeyDSPDDC,
-             SGKeyDSPLiveprog, SGKeyDSPReverb, SGKeyDSPStereoWide, SGKeyDSPCrossfeed, SGKeyDSPTube];
+             SGKeyDSPLiveprog, SGKeyDSPReverb, SGKeyDSPStereoWide, SGKeyDSPCrossfeed, SGKeyDSPOrbit, SGKeyDSPTube];
 }
 
 #pragma mark - shared between the threads
@@ -207,6 +207,7 @@ static NSString *effectName(NSString *effect) {
         SGKeyDSPCompander: @"compander", SGKeyDSPBass: @"bass boost", SGKeyDSPEqualizer: @"equalizer", SGKeyDSPGraphicEq: @"graphic EQ",
         SGKeyDSPConvolver: @"convolver", SGKeyDSPDDC: @"DDC", SGKeyDSPLiveprog: @"Liveprog", SGKeyDSPReverb: @"reverb",
         SGKeyDSPStereoWide: @"stereo widening", SGKeyDSPCrossfeed: @"crossfeed", SGKeyDSPTube: @"analog modelling",
+        SGKeyDSPOrbit: @"8D",
     };
     return names[effect] ?: effect;
 }
@@ -338,6 +339,10 @@ static void applyEffect(SGDSPEngine *engine, NSString *effect) {
         double amount = SGDSPNumber(SGKeyDSPReverbAmount);
         SGDSPEngineSetReverb(engine, on, (int)SGDSPNumber(SGKeyDSPReverbPreset), amount);
         what = [NSString stringWithFormat:@"reverb %@, %@ at %.0f%%", onOff(on), choice(SGDSPReverbPresetNames(), SGKeyDSPReverbPreset), amount];
+    } else if ([effect isEqualToString:SGKeyDSPOrbit]) {
+        double seconds = SGDSPNumber(SGKeyDSPOrbitSeconds), depth = SGDSPNumber(SGKeyDSPOrbitDepth);
+        SGDSPEngineSetOrbit(engine, on, seconds, depth);
+        what = [NSString stringWithFormat:@"8D %@, a turn in %.0f s, %.0f%%", onOff(on), seconds, depth];
     } else if ([effect isEqualToString:SGKeyDSPStereoWide]) {
         double level = SGDSPNumber(SGKeyDSPStereoWideLevel);
         SGDSPEngineSetStereoWide(engine, on, level);

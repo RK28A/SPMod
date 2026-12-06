@@ -17,7 +17,7 @@ enum { kRing = 4 * kSGDSPEngineBlock };
 
 typedef enum {
     SlotBass, SlotEqualizer, SlotGraphicEq, SlotDDC, SlotCompander, SlotTube, SlotLiveprog, SlotWide, SlotCrossfeed,
-    SlotConvolver, SlotReverb, SlotCount,
+    SlotOrbit, SlotConvolver, SlotReverb, SlotCount,
 } Slot;
 
 static void runConvolver(void *state, float *left, float *right, uint32_t frames) {
@@ -41,6 +41,7 @@ static const struct {
     [SlotLiveprog] = {SGDSPLiveprogRun, SGDSPLiveprogFree},
     [SlotWide] = {SGDSPWideRun, free},
     [SlotCrossfeed] = {SGDSPCrossfeedRun, free},
+    [SlotOrbit] = {SGDSPOrbitRun, free},
     [SlotConvolver] = {runConvolver, freeConvolver},
     [SlotReverb] = {SGDSPReverbRun, SGDSPReverbFree},
 };
@@ -423,6 +424,20 @@ void SGDSPEngineSetStereoWide(SGDSPEngine *engine, bool on, double levelPercent)
         return;
     }
     install(engine, SlotWide, SGDSPWideCreate(engine->rate, levelPercent));
+}
+
+void SGDSPEngineSetOrbit(SGDSPEngine *engine, bool on, double seconds, double depthPercent) {
+    if (!on) {
+        install(engine, SlotOrbit, NULL);
+        return;
+    }
+    SGDSPOrbit *orbit = running(engine, SlotOrbit);
+    if (orbit) {
+        SGDSPOrbitSet(orbit, seconds, depthPercent);
+        done(engine);
+        return;
+    }
+    install(engine, SlotOrbit, SGDSPOrbitCreate(engine->rate, seconds, depthPercent));
 }
 
 void SGDSPEngineSetCrossfeed(SGDSPEngine *engine, bool on, int preset) {

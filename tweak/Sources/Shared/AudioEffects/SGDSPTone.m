@@ -161,3 +161,68 @@ void SGDSPWideRun(void *state, float *left, float *right, uint32_t frames) {
         right[i] = (float)(mid - side);
     }
 }
+
+#pragma mark - round the head
+
+enum { kOrbitLine = 128 };   // samples kept for each ear: the far ear's lag is well under a millisecond
+static const double kOrbitLag = 0.00062;   // seconds the far ear is behind with the sound hard to one side
+
+struct SGDSPOrbit {
+    double rate, phase, step, depth;
+    float line[2][kOrbitLine];
+    uint32_t at;
+    float shade[2];
+};
+
+SGDSPOrbit *SGDSPOrbitCreate(double rate, double seconds, double depthPercent) {
+    SGDSPOrbit *orbit = calloc(1, sizeof *orbit);
+    if (!orbit) return NULL;
+    orbit->rate = rate > 0 ? rate : 48000;
+    SGDSPOrbitSet(orbit, seconds, depthPercent);
+    return orbit;
+}
+
+void SGDSPOrbitSet(SGDSPOrbit *orbit, double seconds, double depthPercent) {
+    orbit->step = 1 / (fmax(1, seconds) * orbit->rate);
+    orbit->depth = fmax(0, fmin(100, depthPercent)) / 100;
+}
+
+// The sample `back` samples ago, between the two it falls between.
+static float orbitTap(const float *line, uint32_t at, float back) {
+    uint32_t whole = (uint32_t)back;
+    float part = back - (float)whole;
+    float near = line[(at - whole) & (kOrbitLine - 1)], far = line[(at - whole - 1) & (kOrbitLine - 1)];
+    return near + (far - near) * part;
+}
+
+void SGDSPOrbitRun(void *state, float *left, float *right, uint32_t frames) {
+    SGDSPOrbit *orbit = state;
+    float depth = (float)orbit->depth, mostLag = (float)fmin(kOrbitLine - 2, kOrbitLag * orbit->rate);
+    for (uint32_t i = 0; i < frames; i++) {
+        float angle = (float)(orbit->phase * 2 * M_PI);
+        orbit->phase += orbit->step;
+        if (orbit->phase >= 1) orbit->phase -= 1;
+        // side: -1 hard left ... 1 hard right. front: 1 ahead ... -1 behind.
+        float side = sinf(angle), front = cosf(angle);
+        float mid = 0.5f * (left[i] + right[i]), wide = 0.5f * (left[i] - right[i]);
+        float pan = (side + 1) * (float)M_PI_4;
+        // Level across the turn: a little over the mix hard to one side, a little under in the middle.
+        float l = mid * cosf(pan) * 1.2f + wide * 0.5f, r = mid * sinf(pan) * 1.2f - wide * 0.5f;
+        uint32_t at = orbit->at = (orbit->at + 1) & (kOrbitLine - 1);
+        orbit->line[0][at] = l;
+        orbit->line[1][at] = r;
+        float away = fabsf(side), lag = away * mostLag;
+        // The ear the sound is away from: later, and with its highs taken down by the head between.
+        int farEar = side > 0 ? 0 : 1;
+        float heard[2] = {l, r};
+        heard[farEar] = orbitTap(orbit->line[farEar], at, lag);
+        float behind = front < 0 ? -front : 0;
+        for (int ear = 0; ear < 2; ear++) {
+            float open = 1 - (ear == farEar ? 0.7f * away : 0) - 0.35f * behind;
+            orbit->shade[ear] += open * (heard[ear] - orbit->shade[ear]);
+            heard[ear] = orbit->shade[ear] * (1 - 0.12f * behind);
+        }
+        left[i] += depth * (heard[0] - left[i]);
+        right[i] += depth * (heard[1] - right[i]);
+    }
+}

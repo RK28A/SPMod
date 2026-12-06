@@ -141,6 +141,10 @@ static NSArray<SGDSPEffect *> *effects(void) {
         effect(SGKeyDSPStereoWide, @"Stereo widening", @"A wider or narrower stereo image", @"arrow.left.and.right", @[
             width,
         ]),
+        effect(SGKeyDSPOrbit, @"8D audio", @"The music turns round your head, for headphones", @"arrow.triangle.2.circlepath", @[
+            slider(@"One turn", SGKeyDSPOrbitSeconds, @" s"),
+            slider(@"Amount", SGKeyDSPOrbitDepth, @"%"),
+        ]),
         effect(SGKeyDSPCrossfeed, @"Crossfeed", @"Softer stereo on headphones", @"ear", @[
             choice(@"Preset", SGKeyDSPCrossfeedMode, SGDSPCrossfeedModeNames()),
         ]),
