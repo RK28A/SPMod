@@ -3,6 +3,7 @@
 #import "Settings/SGPage.h"
 #import "SGRAccentWash.h"
 #import "SGRThemedPane.h"
+#import "SGRGlassSheet.h"
 #import "SGRGlassSettings.h"
 #import "Settings/SGBackdrop.h"
 
@@ -142,6 +143,7 @@ static void hideBand(UIScrollView *list) {
     hideBand(self);
     SGRThemedPaneFollow(self);
     SGRGlassZoomList(self);
+    SGRGlassSheetFollow(self);
 }
 %end
 

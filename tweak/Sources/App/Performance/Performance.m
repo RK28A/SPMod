@@ -3,9 +3,11 @@
 // page says what is spared now and why, and holds the two switches that go with it. It applies as it is
 // chosen, no restart.
 #import "Core/SGCore.h"
+#import "Core/SGCover.h"
 #import "Settings/SGModPage.h"
 #import "Settings/SGBackdrop.h"
 #import "Redesigned/Kit/SGRTokens.h"
+#import "Redesigned/Kit/SGRGlassSheet.h"
 #import "App/DevTools/DeviceStats.h"
 #import "Performance.h"
 
@@ -58,7 +60,17 @@ UIViewController *SGPerformancePage(void) {
         [more addObject:SGWithSymbol(SGOptionRow(@"Animations in Low Power Mode", @"Moving artwork and backgrounds go on in Low Power Mode. Restart to apply",
                                                  SGRKeyMotionLowPower), @"bolt")];
     }
+    // The tests of branch opti-glass, each with its switch so one can be told from the other on the phone.
+    NSMutableArray<SGModRow *> *tests = [NSMutableArray array];
+    SGModRow *covered = SGOptionRow(@"Rest backgrounds under the player", @"Animated backgrounds stand still while the open player hides them", SGKeyRestCovered);
+    covered.defaultOn = YES;
+    [tests addObject:SGWithSymbol(covered, @"pause.rectangle")];
+    if (SGRedesignedUIStored()) {
+        SGModRow *together = SGOptionRow(@"Glass rows drawn together", @"A playlist's glass rows rendered by one container instead of one pane each", SGRKeyGlassGrouped);
+        together.defaultOn = YES;
+        [tests addObject:SGWithSymbol(together, @"square.stack.3d.down.right")];
+    }
     [more addObject:SGWithSymbol(SGPageRow(@"Phone & app stats", ^UIViewController *{ return SGDeviceStatsPage(); }), @"gauge.with.dots.needle.67percent")];
 
-    return [[SGModPage alloc] initWithTitle:@"Performance" intro:nil sections:@[choice, now, SGSection(@"More", more)] footer:nil];
+    return [[SGModPage alloc] initWithTitle:@"Performance" intro:nil sections:@[choice, now, SGNotedSection(@"Tests", tests, @"Neither changes how anything looks: if one does, switch it off and say which. Both apply at once."), SGSection(@"More", more)] footer:nil];
 }

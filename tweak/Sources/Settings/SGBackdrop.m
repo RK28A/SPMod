@@ -1,6 +1,7 @@
 #import <objc/runtime.h>
 #import "SGBackdrop.h"
 #import "Core/SGCore.h"
+#import "Core/SGCover.h"
 #import "Core/SGPrefs.h"
 
 NSNotificationName const SGBackdropDidChangeNotification = @"SGBackdropDidChangeNotification";
@@ -191,6 +192,7 @@ static CGPathRef ribbon(CGSize size, CGFloat top, CGFloat height, CGFloat phase)
     double _speed, _music;
     CAGradientLayer *_gradient;
     BOOL _rebuildAsked;
+    BOOL _resting;   // out of sight under the open player: its animations stand still (SGCover.h)
 }
 
 - (instancetype)initWithStyle:(SGBackdropStyle)style color:(UIColor *)color {
@@ -202,6 +204,7 @@ static CGPathRef ribbon(CGSize size, CGFloat top, CGFloat height, CGFloat phase)
         self.userInteractionEnabled = NO;
         self.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(rebuild) name:UIApplicationWillEnterForegroundNotification object:nil];
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(coverChanged) name:SGPageCoverDidChangeNotification object:nil];
         // What the scene may cost changes with the profile, the phone's heat and Low Power Mode.
         for (NSNotificationName name in @[SGPerfDidChangeNotification, NSProcessInfoThermalStateDidChangeNotification, NSProcessInfoPowerStateDidChangeNotification]) {
             [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(paceChanged) name:name object:nil];
@@ -217,6 +220,29 @@ static CGPathRef ribbon(CGSize size, CGFloat top, CGFloat height, CGFloat phase)
 
 - (void)dealloc {
     [NSNotificationCenter.defaultCenter removeObserver:self];
+}
+
+// Under the open player nothing of the scene is seen, and it went on moving: every frame of it was drawn
+// under the player, with the glass over it. It is held where it is and goes on from there, so nothing jumps.
+- (void)coverChanged {
+    UIView *cover = SGFlag(SGKeyRestCovered, YES) ? SGPageCover() : nil;
+    BOOL under = cover.window && self.window == cover.window && ![self isDescendantOfView:cover];
+    if (under == _resting) return;
+    _resting = under;
+    CALayer *layer = self.layer;
+    if (under) {
+        CFTimeInterval at = [layer convertTime:CACurrentMediaTime() fromLayer:nil];
+        layer.speed = 0;
+        layer.timeOffset = at;
+    } else {
+        CFTimeInterval held = layer.timeOffset;
+        layer.speed = 1;
+        layer.timeOffset = 0;
+        layer.beginTime = 0;
+        layer.beginTime = [layer convertTime:CACurrentMediaTime() fromLayer:nil] - held;
+    }
+    static NSUInteger logged;
+    if (logged++ < 4) SGLog(@"background: a scene %@ the open player", under ? @"rests under" : @"moves again, out from under");
 }
 
 - (CFTimeInterval)untilLoopEnds {
@@ -236,6 +262,7 @@ static CGPathRef ribbon(CGSize size, CGFloat top, CGFloat height, CGFloat phase)
 - (void)didMoveToWindow {
     [super didMoveToWindow];
     if (!self.window) return;
+    [self coverChanged];
     if (CGSizeEqualToSize(_built, self.bounds.size) && self.layer.sublayers.count) return;
     [self rebuildSoon];
 }
@@ -297,7 +324,7 @@ static CGPathRef ribbon(CGSize size, CGFloat top, CGFloat height, CGFloat phase)
 // that brightens to a white head with a glow of the colour around it. Gone once it has crossed.
 - (void)meteor:(CGFloat)intensity {
     CGSize size = self.bounds.size;
-    if (_meteors >= 6 || size.width < 1) return;
+    if (_resting || _meteors >= 6 || size.width < 1) return;
     CGFloat length = 70 + arc4random_uniform(70) + 50 * intensity, thick = 1.5 + intensity;
     CALayer *meteor = [CALayer layer];
     meteor.bounds = CGRectMake(0, 0, length, 12);
@@ -348,7 +375,7 @@ static CGPathRef ribbon(CGSize size, CGFloat top, CGFloat height, CGFloat phase)
 
 // The music's beat, as it is felt or reckoned (SGBackdropBeat): the styles with room for it answer.
 - (void)beat:(CGFloat)intensity {
-    if (!self.window || UIAccessibilityIsReduceMotionEnabled() || _music < 0.02) return;
+    if (_resting || !self.window || UIAccessibilityIsReduceMotionEnabled() || _music < 0.02) return;
     // Under 1 the style lets some beats pass; over 1 it answers harder, and the stars throw a second meteor.
     if (_music < 1 && arc4random_uniform(1000) > _music * 1000) return;
     intensity = MIN(1, intensity * MAX(1, _music));

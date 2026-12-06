@@ -17,6 +17,16 @@ static NSInteger cardLook(void) {
 }
 
 // Style 3 (Outline) is no glass at all: a bright rim on a breath of white, the lightest to draw.
+NSInteger SGRGlassCardLook(void) {
+    return cardLook();
+}
+
+static UIView *newCard(void);
+
+UIView *SGRGlassNewCard(void) {
+    return newCard();
+}
+
 static UIView *newCard(void) {
     UIView *card = nil;
     if (cardStyle() == 3) {

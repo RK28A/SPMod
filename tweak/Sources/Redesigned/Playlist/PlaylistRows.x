@@ -16,10 +16,17 @@ static void glassTrack(UIView *cell, UIView *row) {
     CGFloat height = cell.bounds.size.height;
     // The theme stands behind the tracks in place of the cover's colour fading out, glass rows or not.
     BOOL track = row && height >= 48 && height <= 100;
-    SGRGlassCard(cell, &kCardKey, CGRectInset(cell.bounds, kCardSide, kCardGap), kCardRadius, track && SGFlag(SGRKeyPlaylistGlass, NO));
     UIScrollView *list = [cell.superview isKindOfClass:UIScrollView.class] ? (UIScrollView *)cell.superview : nil;
+    BOOL glass = track && SGFlag(SGRKeyPlaylistGlass, NO);
+    // One container for every row's card where the system has it (Kit/SGRGlassSheet.h), a card in each row
+    // otherwise.
+    BOOL together = glass && list && SGRGlassGrouped();
+    CGRect frame = CGRectInset(cell.bounds, kCardSide, kCardGap);
+    SGRGlassCard(cell, &kCardKey, frame, kCardRadius, glass && !together);
+    if (list) SGRGlassSheetCard(list, cell, frame, kCardRadius, together);
     if (!track || !list) return;
     SGREntrance(cell, list);
+    if (together) SGRGlassSheetMirrorEntrance(list, cell);
     NSNumber *seen = objc_getAssociatedObject(list, &kTopKey);
     CGFloat top = CGRectGetMinY(cell.frame);
     if (seen && seen.doubleValue <= top) return;

@@ -2,6 +2,7 @@
 #import "Core/SGCore.h"
 #import "SGREntrance.h"
 
+NSString *const SGREntranceKey = @"sgr.enter";
 static NSString *const kEnter = @"sgr.enter";
 
 void SGREntrance(UIView *row, UIScrollView *list) {

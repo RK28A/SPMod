@@ -7,3 +7,5 @@
 // opened come one after another from the top. Called on every layout pass of the row: a row is new when it
 // has not been seen, or is no longer where it was (reused for another place). Main thread.
 void SGREntrance(UIView *row, UIScrollView *list);
+// The key the entrance is added under on the row's layer, for what is drawn for the row outside it to copy.
+extern NSString *const SGREntranceKey;

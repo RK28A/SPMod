@@ -1,4 +1,5 @@
 #import "Core/SGCore.h"
+#import "Core/SGCover.h"
 #import "PlayerEvents.h"
 
 NSString *const SGPlayerTransitionNotification = @"spotifyglass.playerTransition";
@@ -26,7 +27,23 @@ static void announceTransition(UIViewController *unit, BOOL animated, NSString *
     dispatch_once(&once, ^{ SGLog(@"player %@ over %.2fs, by its appearance callbacks", what, duration); });
 }
 
+// The player's own top view: the highest of its parents that is still the player's (their classes are all
+// NowPlaying's), so what the player itself draws is under it and the app's pages are not.
+static UIView *playerRoot(UIViewController *unit) {
+    UIViewController *root = unit;
+    while (root.parentViewController && [NSStringFromClass(root.parentViewController.class) hasPrefix:@"NowPlaying"]
+           && ![NSStringFromClass(root.parentViewController.class) containsString:@"Bar"]) root = root.parentViewController;
+    return root.viewIfLoaded;
+}
+
 %hook _TtC21NowPlaying_ScrollImpl27NPVBackgroundViewController
+- (void)viewDidAppear:(BOOL)animated {
+    %orig;
+    // Open and still: the pages under it are out of sight until it starts to close.
+    UIView *root = playerRoot((UIViewController *)self);
+    CGSize size = root.bounds.size, screen = root.window.bounds.size;
+    if (root.window && size.width >= screen.width - 1 && size.height >= screen.height - 1) SGSetPageCover(root);
+}
 - (void)viewWillAppear:(BOOL)animated {
     SGDebugOnce(@"hook Shared/Player/PlayerEvents.x: -[NPVBackgroundViewController viewWillAppear:] first call");
     %orig;
@@ -35,6 +52,7 @@ static void announceTransition(UIViewController *unit, BOOL animated, NSString *
 - (void)viewWillDisappear:(BOOL)animated {
     SGDebugOnce(@"hook Shared/Player/PlayerEvents.x: -[NPVBackgroundViewController viewWillDisappear:] first call");
     %orig;
+    SGSetPageCover(nil);
     announceTransition((UIViewController *)self, animated, @"closes");
 }
 %end

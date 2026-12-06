@@ -675,3 +675,13 @@ screen (it was 3 s, always).
 **Warm before hot (majbranch).** `SGPerfSpare` answers YES from thermal state Fair on in Automatic, so the
 animated backgrounds drop to 15 frames a second before the phone is hot; `SGPerfPlainGlass` (hot in Automatic,
 always in Efficient) has `SGRGlassCard` draw the rows' cards as outlines instead of panes of glass.
+
+**Branch opti-glass (tests).** Two changes meant to cost less and look the same, each behind a switch in
+Performance > Tests. *Rest backgrounds under the player* (`Core/SGCover.h`, `spotifyglass.performance.restCovered`):
+the open player announces itself as covering the pages (`Shared/Player/PlayerEvents.x`) and every animated
+background under it in the same window is held still (`SGBackdropScene coverChanged`), going on from where it
+was as the player starts to close. *Glass rows drawn together* (`Redesigned/Kit/SGRGlassSheet.h`,
+`spotifyglass.redesign.glass.grouped`): a playlist's row cards are subviews of one `UIGlassContainerEffect` view
+laid in the list behind the rows and following its window, each card placed on its row on every pass of the
+list (zoom, entrance and the cut under the pinned bar followed), so the system renders them in one pass.
+Unmeasured: the phone's heat and Developer > Phone & app stats are the test.

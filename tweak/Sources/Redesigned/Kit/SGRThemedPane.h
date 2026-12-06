@@ -10,3 +10,8 @@ void SGRGlassCard(UIView *row, const void *key, CGRect frame, CGFloat radius, BO
 // (SGRThemedPaneFollow, from the scroll views' layout pass). A `top` below zero takes it away.
 void SGRThemedPane(UIScrollView *list, CGFloat top);
 void SGRThemedPaneFollow(UIScrollView *list);
+
+// A card as SGRGlassCard makes one, in the style chosen (or the plain one while the profile spares the glass),
+// and the look it was made with: a card whose look is no longer this one is made again. For SGRGlassSheet.
+UIView *SGRGlassNewCard(void);
+NSInteger SGRGlassCardLook(void);
