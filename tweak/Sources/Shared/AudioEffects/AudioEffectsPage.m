@@ -115,7 +115,7 @@ static NSArray<SGDSPEffect *> *effects(void) {
             row(SGDSPRowCurve, nil, SGKeyDSPCompanderGains),
             slider(@"Release", SGKeyDSPCompanderTime, @" s"),
         ]),
-        effect(SGKeyDSPBass, @"Bass boost", @"Lifts the low end", @"hifispeaker", @[
+        effect(SGKeyDSPBass, @"Bass boost", @"Lifts the low end, clean up to 15 dB and saturated past it", @"hifispeaker", @[
             slider(@"Maximum gain", SGKeyDSPBassGain, @" dB"),
         ]),
         effect(SGKeyDSPEqualizer, @"Equalizer", @"15 bands, with presets", @"slider.vertical.3", @[

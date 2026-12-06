@@ -201,7 +201,7 @@ static void placeTick(UISlider *slider) {
     _bassName = makeLabel(nameFont, secondary());
     _bassName.text = @"Bass";
     _bassValue = [self valueButton:@selector(resetBass)];
-    _bass = [self slider:0 max:15 normal:0 minImage:@"speaker.fill" maxImage:@"speaker.wave.3.fill"];
+    _bass = [self slider:0 max:30 normal:0 minImage:@"speaker.fill" maxImage:@"speaker.wave.3.fill"];
     _bass.accessibilityLabel = @"Bass";
     _boostName = makeLabel(nameFont, secondary());
     _boostName.text = @"Sound boost";

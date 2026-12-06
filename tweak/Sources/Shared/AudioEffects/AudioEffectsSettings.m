@@ -19,7 +19,7 @@ static const SGDSPNumberKey kNumbers[] = {
     {SGKeyDSPLimiterThreshold,  {-24, 0, -0.3, 0.1}},
     {SGKeyDSPLimiterRelease,    {10, 500, 100, 5}},
     {SGKeyDSPCompanderTime,     {0.05, 0.5, 0.2, 0.01}},
-    {SGKeyDSPBassGain,          {1, 15, 6, 0.5}},
+    {SGKeyDSPBassGain,          {1, 30, 6, 0.5}},
     {SGKeyDSPConvolverMode,     {0, 2, 0, 1}},
     {SGKeyDSPReverbPreset,      {0, 8, 5, 1}},     // Plate
     {SGKeyDSPReverbAmount,      {0, 100, 0, 1}},

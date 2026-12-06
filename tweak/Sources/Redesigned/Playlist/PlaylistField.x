@@ -40,7 +40,67 @@ static SGRArtworkField *fieldIn(UIView *page) {
     return field;
 }
 
+#pragma mark - a second picture of the page
+
+// A playlist has been seen drawn twice, a still and dimmer copy of the page as it was a moment before lying
+// over the live one (device, 2026-12-06), from nothing the redesign draws. So the window is looked through for
+// what could be showing it: a layer of most of the screen that holds a picture, a backdrop or a portal, and
+// a second playlist page or list. Said in the log, a few times a launch, for the next report to name it.
+static void noteCopies(CALayer *layer, CGFloat most, NSMutableArray<NSString *> *found, int depth) {
+    if (depth > 40 || found.count >= 8) return;
+    for (CALayer *sub in layer.sublayers) {
+        CGSize size = sub.bounds.size;
+        if (size.width * size.height < most) continue;
+        NSString *kind = NSStringFromClass(sub.class);
+        BOOL copies = [kind containsString:@"Backdrop"] || [kind containsString:@"Portal"];
+        if (sub.contents || copies) {
+            id owner = sub.delegate;
+            NSString *held = [NSString stringWithFormat:@"%@ of %@ in %@, %.0fx%.0f, opacity %.2f%@%@", kind,
+                              owner ? NSStringFromClass([owner class]) : @"no view",
+                              [sub.superlayer.delegate isKindOfClass:UIView.class] ? NSStringFromClass([sub.superlayer.delegate class]) : @"a layer",
+                              size.width, size.height, sub.opacity, sub.hidden ? @", hidden" : @"", sub.contents ? @", a picture" : @""];
+            [found addObject:held];
+        }
+        noteCopies(sub, most, found, depth + 1);
+    }
+}
+
+static void lookForCopies(UIView *page) {
+    static int looks;
+    UIWindow *window = page.window;
+    if (!window || looks >= 10) return;
+    looks++;
+    __block int pages = 0, lists = 0;
+    SGForEachView(window, ^(UIView *v) {
+        NSString *name = NSStringFromClass(v.class);
+        if ([name hasSuffix:@"FTPTouchCancellingCollectionView"]) lists++;
+        else if ([v.nextResponder isKindOfClass:UIViewController.class] && [NSStringFromClass(v.nextResponder.class) hasSuffix:@"FTPViewController"]) pages++;
+    });
+    NSMutableArray<NSString *> *found = [NSMutableArray array];
+    CGFloat most = window.bounds.size.width * window.bounds.size.height * 0.5;
+    NSArray<UIWindow *> *windows = window.windowScene.windows ?: @[window];
+    for (UIWindow *each in windows) {
+        if (!each.hidden) noteCopies(each.layer, most, found, 0);
+    }
+    SGLog(@"redesign playlist: %d page(s) and %d list(s) in the window, %lu window(s); layers of half the screen that hold a picture: %@", pages, lists,
+          (unsigned long)windows.count, found.count ? [found componentsJoinedByString:@" | "] : @"none");
+}
+
+static void lookForCopiesSoon(UIView *page) {
+    __weak UIView *weakPage = page;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        UIView *shown = weakPage;
+        if (shown.window && UIApplication.sharedApplication.applicationState == UIApplicationStateActive) lookForCopies(shown);
+    });
+}
+
 %hook _TtC35ListUXPlatform_FreeTierPlaylistImpl17FTPViewController
+- (void)viewDidAppear:(BOOL)animated {
+    %orig;
+    UIView *page = ((UIViewController *)self).viewIfLoaded;
+    if (page) lookForCopiesSoon(page);
+}
+
 - (void)viewDidLayoutSubviews {
     SGDebugOnce(@"hook Redesigned/Playlist/PlaylistField.x: -[FTPViewController viewDidLayoutSubviews] first call");
     %orig;
@@ -87,6 +147,12 @@ static SGRArtworkField *fieldIn(UIView *page) {
     });
     if (!SGRedesignedUI()) return;
     %init;
+    // Coming back to the app is when the copy has shown.
+    [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:nil
+                                                usingBlock:^(NSNotification *note) {
+        UIView *page = sgr_playlistRoot;
+        if (page.window) lookForCopiesSoon(page);
+    }];
     SGRequireClasses(@[
         @"_TtC35ListUXPlatform_FreeTierPlaylistImpl17FTPViewController",
         @"_TtC35ListUXPlatform_FreeTierPlaylistImpl32FTPTouchCancellingCollectionView",

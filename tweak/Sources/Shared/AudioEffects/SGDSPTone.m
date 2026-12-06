@@ -6,10 +6,13 @@
 #pragma mark - bass boost
 
 static const double kShelfFrequency = 100, kDetectorFrequency = 150, kKneeDB = -3;
+// Up to here the lift is held under the knee and stays clean. Past it the lift is given whatever the level,
+// twice a decibel for each one asked, and what goes over full scale is bent into saturation.
+static const double kCleanDB = 15;
 enum { kBassStep = 32 };   // frames between the shelf's redesigns
 
 struct SGDSPBass {
-    double rate, maxGain, gain;
+    double rate, maxGain, forced, gain;
     double level, levelAttack, levelRelease, gainAttack, gainRelease;
     SGBiquad detector, shelf;
     SGBiquadState detectorState, shelfState[2];
@@ -32,6 +35,7 @@ SGDSPBass *SGDSPBassCreate(double rate, double maxGainDB) {
 
 void SGDSPBassSet(SGDSPBass *bass, double maxGainDB) {
     bass->maxGain = fmax(0, maxGainDB);
+    bass->forced = bass->maxGain > kCleanDB ? fmin(bass->maxGain, 2 * (bass->maxGain - kCleanDB)) : 0;
 }
 
 void SGDSPBassRun(void *state, float *left, float *right, uint32_t frames) {
@@ -45,7 +49,7 @@ void SGDSPBassRun(void *state, float *left, float *right, uint32_t frames) {
         }
         // As much lift as keeps the lows' peaks under the knee, and no more than asked for.
         double levelDB = 20 * log10(bass->level + 1e-9);
-        double target = fmax(0, fmin(bass->maxGain, kKneeDB - levelDB));
+        double target = fmax(bass->forced, fmin(bass->maxGain, kKneeDB - levelDB));
         double coefficient = target < bass->gain ? bass->gainAttack : bass->gainRelease;
         double gain = target + (bass->gain - target) * coefficient;
         if (fabs(gain - bass->gain) > 0.005) {
@@ -54,6 +58,11 @@ void SGDSPBassRun(void *state, float *left, float *right, uint32_t frames) {
         }
         SGBiquadRun(&bass->shelf, &bass->shelfState[0], 1, left + start, end - start);
         SGBiquadRun(&bass->shelf, &bass->shelfState[1], 1, right + start, end - start);
+        if (bass->forced <= 0) continue;
+        for (uint32_t i = start; i < end; i++) {
+            left[i] = tanhf(left[i]);
+            right[i] = tanhf(right[i]);
+        }
     }
 }
 

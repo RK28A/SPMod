@@ -626,3 +626,18 @@ onto the floating bars (`SGRFloatingBarsTop`, `SGRTabBarDidMoveNotification`), t
 distance back. **Web Jam in Messages** (`Shared/Jam/ChatJam.x`, both looks): the chat's Jam button sends the Web
 Jam address with a key (`⟦spjam:nonce|url⟧`); rows holding the key are sized to nothing and see-through, and one
 from the other person asks once whether to join (same Wi-Fi only).
+
+**Bass past 15 dB.** `Shared/AudioEffects/SGDSPTone.m`: up to 15 dB the bass boost lifts only as far as keeps the
+lows under its knee, which on a loud master is little. From 15 to 30 dB the lift is given whatever the level
+(two decibels for each one asked past 15, so 30 dB at the end) and what goes over full scale is bent by a tanh,
+which is the saturated sound. The player's panel and the Audio effects page share the range.
+
+**App icon kept, and a picture of one's own.** `App/About/AppIcon.m` stores the icon chosen
+(`spotifyglass.appIcon`), which the settings vault keeps, and asks iOS for it again six seconds into a launch
+when the home screen shows another: after "Keep my configuration" on a new install. A photo cannot be made the
+icon from inside the app (iOS only takes icons from the bundle), so it is set at build time: the `icon_url`
+box of Build SPMod IPA, or `icons/app-icon.*` in the branch, cut square and passed to `pipeline.sh --icon`.
+
+**Home filling in.** `Settings/SGBackdrop.m` also looks at a list's rows when its content's size changes and
+again 0.05, 0.4 and 1.2 s later: after a cold launch the feed arrives without a scroll, and its sections stayed
+black boxes over the theme until the first one.

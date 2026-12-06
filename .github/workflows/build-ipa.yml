@@ -17,6 +17,11 @@ on:
         default: both
         type: choice
         options: [artifacts, filebin, both]
+      icon_url:
+        description: "Optional: direct link to a picture for the app's icon (empty keeps Spotify's)"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: write
@@ -54,7 +59,31 @@ jobs:
           curl -fsSL "${{ inputs.ipa_url }}" -o ipa/spotify.ipa
           case "$(file --mime-type -b ipa/spotify.ipa)" in application/zip|application/x-ios-app) ;; *) echo "::error::Not an IPA"; exit 1 ;; esac
 
-      - run: make release
+      # A picture of the owner's as the app's icon: the link given, or icons/app-icon.* kept in the branch. It is
+      # cut square from its middle and made a 1024 px PNG. Anything going wrong here builds with Spotify's icon.
+      - name: Custom app icon
+        id: icon
+        continue-on-error: true
+        env:
+          ICON_URL: ${{ inputs.icon_url }}
+        run: |
+          SRC=""
+          if [ -n "$ICON_URL" ]; then
+            curl -fsSL "$ICON_URL" -o "$RUNNER_TEMP/icon-source" && SRC="$RUNNER_TEMP/icon-source"
+          else
+            SRC="$(ls icons/app-icon.* 2>/dev/null | head -1 || true)"
+          fi
+          [ -n "$SRC" ] || exit 0
+          W="$(sips -g pixelWidth "$SRC" | awk '/pixelWidth/ {print $2}')"
+          H="$(sips -g pixelHeight "$SRC" | awk '/pixelHeight/ {print $2}')"
+          SIDE=$(( W < H ? W : H ))
+          [ "$SIDE" -gt 0 ]
+          sips -s format png -c "$SIDE" "$SIDE" "$SRC" --out "$RUNNER_TEMP/icon.png" >/dev/null
+          sips -z 1024 1024 "$RUNNER_TEMP/icon.png" >/dev/null
+          python3 -m pip install --break-system-packages pillow
+          echo "path=$RUNNER_TEMP/icon.png" >> "$GITHUB_OUTPUT"
+
+      - run: make release ICON="${{ steps.icon.outputs.path }}"
 
       - uses: actions/upload-artifact@v5
         if: inputs.upload_method != 'filebin'

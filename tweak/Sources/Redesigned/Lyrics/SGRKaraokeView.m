@@ -1512,7 +1512,7 @@ typedef struct {
     if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
     _link = [CADisplayLink displayLinkWithTarget:self selector:@selector(tick)];
     // 60 a second is smooth for a word's sweep and half the power; 120 stays allowed for whatever else moves.
-    _link.preferredFrameRateRange = CAFrameRateRangeMake(30, 60, 120);
+    _link.preferredFrameRateRange = CAFrameRateRangeMake(30, MAX(60.0f, (float)UIScreen.mainScreen.maximumFramesPerSecond), 60);
     [_link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
 }
 
