@@ -685,3 +685,12 @@ was as the player starts to close. *Glass rows drawn together* (`Redesigned/Kit/
 laid in the list behind the rows and following its window, each card placed on its row on every pass of the
 list (zoom, entrance and the cut under the pinned bar followed), so the system renders them in one pass.
 Unmeasured: the phone's heat and Developer > Phone & app stats are the test.
+
+**Spotify's play button in a playlist's header stays concealed.** Three trees of the owner's (2026-12-06, a
+playlist with nothing loaded, the same scrolled, and after a first track) show one page, one list and one
+header each, with nothing drawn twice among the views, and the now playing bar's container hidden at its own
+64 points when nothing is loaded: the note above that blamed that container for a second copy of the page was
+wrong, and its empty mask changes nothing seen. What the third tree does show is `header-play-button` no longer
+hidden and taking touches once a track plays, over the right end of the mod's row of buttons: Spotify shows it
+again as playback starts, with no layout pass for the hook to conceal it on. `PlaylistHeader.x` marks the
+button when it conceals it (`concealPlay`) and keeps `setHidden:` and `setUserInteractionEnabled:` to that.

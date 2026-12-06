@@ -51,6 +51,17 @@ static void conceal(UIView *view) {
     view.accessibilityElementsHidden = YES;
 }
 
+// Spotify's own play button, concealed for good. As playback starts Spotify shows it again and lets it take
+// touches, with no layout pass after (the owner's tree of 2026-12-06: header-play-button neither hidden nor
+// untouchable once a track played, over the right of the capsule's row). Marked here, it stays as concealed.
+static char kKeptKey;
+
+static void concealPlay(UIView *play) {
+    if (!play) return;
+    objc_setAssociatedObject(play, &kKeptKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    conceal(play);
+}
+
 static UIView *firstOfClass(UIView *root, Class wanted) {
     __block UIView *found = nil;
     SGForEachView(root, ^(UIView *v) {
@@ -287,7 +298,7 @@ static void showPlaylist(SGRHeaderInfo *info, UIView *block, UIView *root, id mo
          trailingFallback:[UIImage systemImageNamed:save ? @"plus" : @"arrow.down"] playColor:SGRPlaylistFieldColor(info)];
     }
     // Only what the button draws goes: a concealed layer still sends the actions the capsule fires.
-    conceal(play);
+    concealPlay(play);
 
     [info showCreatorLink:SGRFindByIdentifier(block, @"Components.PlaylistHeader.collaboratorsButton", &kCreatorKey)];
 
@@ -559,7 +570,15 @@ static UIView *layoutIn(UIView *root) {
     %orig;
     UIView *button = (UIView *)self;
     if (button.layer.hidden || ![button.accessibilityIdentifier isEqualToString:@"header-play-button"]) return;
-    if (SGRPlaylistHeaderOf(button)) conceal(button);
+    if (SGRPlaylistHeaderOf(button)) concealPlay(button);
+}
+
+- (void)setHidden:(BOOL)hidden {
+    %orig(hidden || objc_getAssociatedObject(self, &kKeptKey) != nil);
+}
+
+- (void)setUserInteractionEnabled:(BOOL)enabled {
+    %orig(enabled && objc_getAssociatedObject(self, &kKeptKey) == nil);
 }
 %end
 
