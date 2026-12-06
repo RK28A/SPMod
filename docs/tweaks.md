@@ -653,3 +653,10 @@ the library or an album only. Switch: Premium, ads & privacy > Skip songs Spotif
 **Jams left on.** `Shared/Jam/WebJamAudio.m` takes the sound only while a guest's page is asking for it (it
 copied and converted everything played while Web Jam was on), and `Shared/Jam/LocalJam.x` stops advertising and
 browsing in the background while nobody is connected, starting again as the app comes back.
+
+**Nothing loaded.** With no track the now playing bar's container stays over the page at the page's size, and a
+still copy of the page showed through it (the playlist drawn twice). `Redesigned/NowPlayingBar/NowPlayingBar.x`
+gives the container an empty mask while the player has had no track for a second. **`shuffle`:** the account
+attribute is forced off with the rest of Spoof Premium; a Free account's 1 played every list shuffled with the
+button off. **Connect relay:** the same question is relayed once in 6 s in front and once in 45 s behind the lock
+screen (it was 3 s, always).

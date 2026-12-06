@@ -518,6 +518,7 @@ static NSString *sg_miniTrackURI;
         // The queue ended with the bar minimized: the pill has nothing left to show, so the whole bar comes back.
         if (!hasTrack() && SGRTabBarMinimized()) SGRSetTabBarMinimized(NO, YES);
         refreshMini();
+        concealEmptyBarSoon();
     });
     if (!trackChanged) return;
     // A new track's cover reaches the card a little after the state does.
@@ -587,11 +588,57 @@ void SGRDockNowPlayingCard(BOOL docked, CGRect row, UIView *host, BOOL animated)
     applyDock(animated && !UIAccessibilityIsReduceMotionEnabled());
 }
 
+// With nothing loaded there is no bar to show, but Spotify leaves the bar's views there, the size of the whole
+// page and over it, and something in them then drew a still, dimmer copy of the page underneath: a playlist was
+// seen twice, the copy stuck where the page had been (device, 2026-12-06; never with a song loaded, when the
+// bar is laid out at its own size). So while the player has no track the bar's views draw nothing at all,
+// through an empty mask, which no pass of Spotify's touches; the first track takes it off.
+static void concealEmptyBar(void) {
+    static CALayer *nothing;
+    static __weak CALayer *masked;
+    UIView *holder = sg_container.viewIfLoaded;
+    SPTPlayerState *state = SGPlayerState();
+    if (!holder || !state) return;
+    BOOL empty = SGURIString(state.track.URI) == nil;
+    CALayer *layer = holder.layer, *was = masked;
+    if (!empty) {
+        if (was.mask == nothing && nothing) was.mask = nil;
+        masked = nil;
+        return;
+    }
+    if (was == layer && layer.mask == nothing) return;
+    if (!nothing) nothing = [CALayer layer];
+    if (was && was != layer && was.mask == nothing) was.mask = nil;
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    layer.mask = nothing;
+    [CATransaction commit];
+    masked = layer;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ SGLog(@"now playing bar: nothing loaded, the bar's page-sized views (%@) draw nothing", NSStringFromCGRect(holder.bounds)); });
+}
+
+// Not on a gap between two tracks: only once the player has had no track for a second.
+static void concealEmptyBarSoon(void) {
+    if (SGURIString(SGPlayerState().track.URI)) {
+        concealEmptyBar();
+        return;
+    }
+    static BOOL waiting;
+    if (waiting) return;
+    waiting = YES;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        waiting = NO;
+        concealEmptyBar();
+    });
+}
+
 static void styleNowPlayingBar(UIViewController *container) {
     UIViewController *barVC = container.childViewControllers.firstObject;
     UIView *bar = barVC.viewIfLoaded ?: container.view;
     sgr_nowPlayingRoot = bar;
     sg_container = container;
+    concealEmptyBarSoon();
 
     UIView *card = sgr_nowPlayingCard;
     if (!card || !SGIsInside(card, bar)) card = sgr_nowPlayingCard = detectColoredCard(bar);
