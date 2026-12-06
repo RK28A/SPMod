@@ -427,6 +427,7 @@ static const CGFloat kMarqueeSpeed = 32, kMarqueePause = 1.4, kMarqueeFade = 18;
 
 static SGRMiniPlayer *sg_mini;
 static void refreshMini(void);
+static void concealEmptyBarSoon(void);
 
 static SGRMiniPlayer *miniPlayer(void) {
     if (!sg_mini) {
