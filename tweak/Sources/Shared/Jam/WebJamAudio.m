@@ -30,6 +30,17 @@ static double sg_receivedAt;
 
 static double monotonic(void) { return mach_absolute_time() * sg_tickSeconds; }
 
+// The sound is only taken while a guest is asking for it: a Web Jam left on with nobody listening copied,
+// converted and cut up everything played, twenty-five times a second, for no one. A guest's page asks every
+// 80 ms while it listens; a few seconds without a question and the capture and its timer stop.
+static const double kAskedFor = 6;
+static atomic_ullong sg_askedAt;
+
+static BOOL guestListens(void) {
+    uint64_t asked = atomic_load_explicit(&sg_askedAt, memory_order_relaxed);
+    return asked && (mach_absolute_time() - asked) * sg_tickSeconds < kAskedFor;
+}
+
 static void clearAudio(void) {
     sg_pcm = [NSMutableData data];
     sg_segments = [NSMutableArray array];
@@ -145,28 +156,39 @@ __attribute__((constructor)) static void installAudio(void) {
     sg_registered = sg_audioRing && SGAudioPipelineRegister(SGAudioStageWebJam, &processor);
 }
 
-void SGWebJamAudioStart(void) {
-    if (sg_audioStarted || !sg_registered) return;
-    sg_audioStarted = YES;
-    sg_audioTrack = nil; sg_wasPlaying = NO; sg_positionAt = 0;
-    atomic_fetch_add_explicit(&sg_audioEpoch, 1, memory_order_release);
+// The worker's timer runs only while the sound is being taken. Main thread, as are Start, Stop and Update.
+static void setDraining(BOOL draining) {
+    if (draining == (sg_audioTimer != nil)) return;
+    if (!draining) {
+        dispatch_source_cancel(sg_audioTimer);
+        sg_audioTimer = nil;
+        dispatch_async(sg_audioQueue, ^{ drainAudio(); clearAudio(); });
+        return;
+    }
     sg_audioTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, sg_audioQueue);
     dispatch_source_set_timer(sg_audioTimer, DISPATCH_TIME_NOW, 40 * NSEC_PER_MSEC, 5 * NSEC_PER_MSEC);
     dispatch_source_set_event_handler(sg_audioTimer, ^{ drainAudio(); });
     dispatch_resume(sg_audioTimer);
 }
 
+void SGWebJamAudioStart(void) {
+    if (sg_audioStarted || !sg_registered) return;
+    sg_audioStarted = YES;
+    sg_audioTrack = nil; sg_wasPlaying = NO; sg_positionAt = 0;
+    atomic_fetch_add_explicit(&sg_audioEpoch, 1, memory_order_release);
+}
+
 void SGWebJamAudioStop(void) {
     atomic_store_explicit(&sg_capture, false, memory_order_release);
     atomic_fetch_add_explicit(&sg_audioEpoch, 1, memory_order_release);
     sg_audioStarted = NO; sg_wasPlaying = NO; sg_audioTrack = nil;
-    if (sg_audioTimer) dispatch_source_cancel(sg_audioTimer);
-    sg_audioTimer = nil;
-    dispatch_async(sg_audioQueue, ^{ drainAudio(); clearAudio(); });
+    if (sg_audioTimer) setDraining(NO);
+    else dispatch_async(sg_audioQueue, ^{ drainAudio(); clearAudio(); });
 }
 
 void SGWebJamAudioUpdate(BOOL playing, NSString *uri, double position) {
-    playing = playing && sg_audioStarted;
+    playing = playing && sg_audioStarted && guestListens();
+    setDraining(playing);
     double now = monotonic();
     BOOL seek = sg_positionAt > 0 && playing && sg_wasPlaying && isfinite(position) &&
         fabs((position - sg_position) - (now - sg_positionAt)) > 1.5;
@@ -192,6 +214,7 @@ NSDictionary *SGWebJamAudioStatus(void) {
 }
 
 void SGWebJamAudioNext(uint32_t epoch, uint32_t after, void (^done)(NSData *)) {
+    atomic_store_explicit(&sg_askedAt, mach_absolute_time(), memory_order_relaxed);
     dispatch_async(sg_audioQueue, ^{
         uint32_t current = atomic_load(&sg_audioEpoch);
         if (!atomic_load(&sg_capture) || sg_workerEpoch != current || !sg_segments.count ||

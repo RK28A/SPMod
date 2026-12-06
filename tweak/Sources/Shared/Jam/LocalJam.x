@@ -34,6 +34,10 @@ NSString *const SGLocalJamServiceType = @"taurusjam";
     BOOL _wasJoined;                                       // the joined edge, for transport teardown
     id _changeObserver;
     NSTimer *_beat;
+    // Out of sight with nobody connected, the phone neither advertises nor looks for others: both keep
+    // Bluetooth and the peer-to-peer Wi-Fi awake for as long as music plays behind the lock screen.
+    BOOL _resting;
+    id _backObserver, _frontObserver;
 }
 
 #pragma mark Peer keys
@@ -90,7 +94,22 @@ NSString *const SGLocalJamServiceType = @"taurusjam";
         discoveryInfo:_hostFlag ? @{@"v": @"1", @"h": @"1"} : @{@"v": @"1"}
         serviceType:SGLocalJamServiceType];
     _advertiser.delegate = self;
+    if (!_resting) [_advertiser startAdvertisingPeer];
+}
+
+- (void)restInBackground {
+    if (_resting || _session.connectedPeers.count || _hub.joined) return;
+    _resting = YES;
+    [_advertiser stopAdvertisingPeer];
+    [_browser stopBrowsingForPeers];
+    SGLog(@"local jam: in the background with nobody connected, discovery rests");
+}
+
+- (void)wakeInFront {
+    if (!_resting) return;
+    _resting = NO;
     [_advertiser startAdvertisingPeer];
+    [_browser startBrowsingForPeers];
 }
 
 - (void)start {
@@ -131,6 +150,10 @@ NSString *const SGLocalJamServiceType = @"taurusjam";
             if (strong->_wasJoined && !joined) [strong resetTransport];
             strong->_wasJoined = joined;
         }];
+    _backObserver = [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidEnterBackgroundNotification
+        object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) { [me restInBackground]; }];
+    _frontObserver = [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationWillEnterForegroundNotification
+        object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) { [me wakeInFront]; }];
     SGAddPlayerStateObserver(self);
     _beat = [NSTimer timerWithTimeInterval:kBeatSeconds target:self
         selector:@selector(beatTick:) userInfo:nil repeats:YES];
@@ -142,6 +165,10 @@ NSString *const SGLocalJamServiceType = @"taurusjam";
     _beat = nil;
     if (_changeObserver) [NSNotificationCenter.defaultCenter removeObserver:_changeObserver];
     _changeObserver = nil;
+    if (_backObserver) [NSNotificationCenter.defaultCenter removeObserver:_backObserver];
+    if (_frontObserver) [NSNotificationCenter.defaultCenter removeObserver:_frontObserver];
+    _backObserver = _frontObserver = nil;
+    _resting = NO;
     [_advertiser stopAdvertisingPeer];
     [_browser stopBrowsingForPeers];
     _advertiser.delegate = nil;

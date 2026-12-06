@@ -52,6 +52,8 @@ UIViewController *SGAdsSettingsPage(void) {
     SGModRow *fakePremium = SGOptionRow(@"Spoof Premium", nil, SGKeyFakePremium);
     fakePremium.defaultOn = YES;
     fakePremium.warning = SGFakePremiumWarning;
+    SGModRow *addedTracks = SGOptionRow(@"Skip songs Spotify adds to playlists", @"Stay in the playlist you chose", SGKeySkipAddedTracks);
+    addedTracks.defaultOn = YES;
 
     // The redesign's Search keeps only its category cards, so the video carousel switch is the native look's.
     NSMutableArray<SGModRow *> *ads = [NSMutableArray arrayWithObjects:
@@ -64,7 +66,8 @@ UIViewController *SGAdsSettingsPage(void) {
         SGNotedSection(@"Ads", ads, @"Audio ads between songs need Spoof Premium."),
         SGNotedSection(@"Premium", @[
             SGWithSymbol(fakePremium, @"crown"),
-        ], @"Enabled by default. For free accounts only; Spoof Premium is unstable and may force a logout."),
+            SGWithSymbol(addedTracks, @"forward.end.alt"),
+        ], @"Enabled by default. For free accounts only; Spoof Premium is unstable and may force a logout. A Free account's playlists get songs of Spotify's own mixed in; with the second switch each is skipped as it comes up, with no restart."),
         SGJamSettingsSection(),
         SGPrivacySection(),
         SGNotedSection(@"Ads blocked so far", counts,

@@ -915,7 +915,7 @@ void SGRPlayerMenuSetBackground(SGRPlayerBackgroundKind kind) {
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (motionAllowed() == allowed) return;
                 allowed = !allowed;
-                SGLog(@"redesign player: animated artwork %@", allowed ? @"allowed again, the clip looked up" : @"held off by Reduce Motion or Low Power Mode, Fluid shows");
+                SGLog(@"redesign player: animated artwork %@", allowed ? @"allowed again, the clip looked up" : @"held off by Reduce Motion, Low Power Mode or a hot phone, Fluid shows");
                 [sg_follower restart];
             });
         }];

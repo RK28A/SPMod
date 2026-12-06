@@ -362,6 +362,15 @@ static const SGRule rules[] = {
     {NULL, "enable_sponsored_home_results_v2", SGRuleSet, NO, NULL},
     {"ios-feature-search", "prompted_playlist_merchandizing_enabled", SGRuleSet, NO, NULL},
     {NULL, "should_nova_scroll_use_scrollsita", SGRuleRemove, NO, NULL},
+    // A Free account's playlists played as they are. Smart Shuffle is switched on for it without its name
+    // (the account's smart-shuffle attribute says FORCED), and the playlist is given the free tier's lens,
+    // which is what mixes other songs in and plays a list out of order with shuffle off (device, 2026-12-06).
+    // Each pair is read from the 9.1.94 binary's own tables.
+    {"ios-freeshuffle-recommendations-impl", "enable_unbranded_smart_shuffle_for_reinvent_free", SGRuleForce, NO, NULL},
+    {"ios-freeshuffle-recommendations-impl", "smart_shuffle_lens_enabled", SGRuleForce, NO, NULL},
+    {"ios-system-smartshuffle", "detect_and_resolve_smart_linear", SGRuleForce, YES, NULL},
+    {"core-playlist-mft-lens-poc", "automatically_set_mft_lens", SGRuleForce, NO, NULL},
+    {"core-playlist-mft-lens-poc", "cleanup_mft_lens", SGRuleForce, YES, NULL},
 };
 static const size_t ruleCount = sizeof(rules) / sizeof(rules[0]);
 
