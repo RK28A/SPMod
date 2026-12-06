@@ -13,6 +13,9 @@
 #define SGKeyHideUpsells @"spotifyglass.adblock.upsells"
 #define SGKeyFakePremium @"spotifyglass.adblock.premium"
 #define SGKeyHideSearchVideos @"spotifyglass.adblock.searchVideos"
+// On unless switched off, and only with Spoof Premium: the tracks Spotify adds to a Free account's playlists
+// are skipped as they come up (AddedTracks.m). Read as each track starts, so it needs no restart.
+#define SGKeySkipAddedTracks @"spotifyglass.adblock.addedTracks"
 
 // What a switch turning Spoof Premium on is told first.
 extern NSString *const SGFakePremiumWarning;

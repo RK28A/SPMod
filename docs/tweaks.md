@@ -641,3 +641,15 @@ box of Build SPMod IPA, or `icons/app-icon.*` in the branch, cut square and pass
 **Home filling in.** `Settings/SGBackdrop.m` also looks at a list's rows when its content's size changes and
 again 0.05, 0.4 and 1.2 s later: after a cold launch the feed arrives without a scroll, and its sections stayed
 black boxes over the theme until the first one.
+
+**A playlist played as it is (Free account).** The account's `smart-shuffle` attribute says FORCED and the free
+tier's player mixes songs of its own into a playlist, in shuffle or not. `Shared/AdBlock/Premium.m` forces the
+remote config that switches that on off (`ios-freeshuffle-recommendations-impl`, `core-playlist-mft-lens-poc`,
+`ios-system-smartshuffle.detect_and_resolve_smart_linear`), and `Shared/AdBlock/AddedTracks.m` skips a track that
+still comes up marked as added (`mft.injection_source`, `mft.externally_injected`, `is_recommendation`, provider
+`enhanced_recommendation`; names from the 9.1.94 binary) to the next one of the playlist itself, in a playlist,
+the library or an album only. Switch: Premium, ads & privacy > Skip songs Spotify adds to playlists.
+
+**Jams left on.** `Shared/Jam/WebJamAudio.m` takes the sound only while a guest's page is asking for it (it
+copied and converted everything played while Web Jam was on), and `Shared/Jam/LocalJam.x` stops advertising and
+browsing in the background while nobody is connected, starting again as the app comes back.
