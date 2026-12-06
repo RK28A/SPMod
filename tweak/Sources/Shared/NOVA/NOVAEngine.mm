@@ -46,6 +46,8 @@ BOOL SGNOVAEngineInitialize(void) {
 
 BOOL SGNOVAEngineLoadModelAtPath(const char *path) {
     if (!path || !path[0] || !SGNOVAEngineInitialize()) return NO;
+    // llama.cpp's BLAS path calls an Accelerate entry that only exists from iOS 16.4; below it the model stays unloaded.
+    if (@available(iOS 16.4, *)) {} else return NO;
     __block BOOL loaded = NO;
     dispatch_sync(SGNOVAEngineQueue, ^{
         if (SGNOVAModelLoaded && SGNOVAModel && SGNOVAContext) {

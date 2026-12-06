@@ -546,3 +546,4 @@ void SGTrackPresentEditor(UIViewController *presenter, NSString *uri, NSString *
     sheet.detents = @[UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent];
     sheet.prefersGrabberVisible = YES;
     [topOf(presenter) presentViewController:navigation animated:YES completion:nil];
+}
