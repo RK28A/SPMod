@@ -2,7 +2,8 @@
 // animated backgrounds, the lyrics' sweep) may cost. Read from anywhere, cheaply: the stored choice is kept in
 // memory and the phone's heat and Low Power Mode are asked of the system as they are needed.
 //
-//   Automatic   follows the phone: everything runs, and is spared while the phone is hot or in Low Power Mode
+//   Automatic   follows the phone: everything runs; backgrounds slow down once it is warm or in Low Power Mode,
+//               and motion rests and the rows' glass goes plain while it is hot
 //   Smooth      nothing is spared short of critical heat, and the lyrics may run at the screen's full rate
 //   Efficient   always spared: decorative motion rests, backgrounds and lyrics run at their lowest rates
 #import <Foundation/Foundation.h>
@@ -19,8 +20,12 @@ extern NSNotificationName const SGPerfDidChangeNotification;
 
 SGPerfProfile SGPerfProfileNow(void);
 void SGPerfSetProfile(SGPerfProfile profile);
-// Animated backgrounds and the like at their lowest frame rate.
+// Animated backgrounds and the like at their lowest frame rate. Automatic says so from a warm phone on, before
+// it is hot: a background redrawn less often is also every pane of glass over it redrawn less often.
 BOOL SGPerfSpare(void);
+// The cards of glass behind a list's rows drawn as plain outlines: each is a pane the system renders again
+// on every frame something moves behind it, and a playlist has a screenful of them.
+BOOL SGPerfPlainGlass(void);
 // Moving artwork, shaders and the visualiser rest. Low Power Mode is the caller's to add: the redesign has a
 // switch of its own for it.
 BOOL SGPerfRestMotion(void);

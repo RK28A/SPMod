@@ -31,7 +31,7 @@ UIViewController *SGPerformancePage(void) {
     SGModRow *profile = SGWithSymbol(SGMenuRow(@"Profile", profileNames(), ^NSString *{ return SGPerformanceProfileName(); },
                                                ^(NSInteger index) { SGPerfSetProfile((SGPerfProfile)index); }), @"speedometer");
     SGModSection *choice = SGNotedSection(nil, @[profile],
-        @"Automatic follows the phone: everything runs, and is spared while the phone is hot or in Low Power Mode.\n"
+        @"Automatic follows the phone: everything runs; backgrounds slow to 15 frames a second once it is warm or in Low Power Mode, and while it is hot the moving artwork rests and the rows' glass is drawn plain.\n"
         @"Smooth spares nothing short of critical heat, and backgrounds and lyrics run as fast as the screen. Uses the most battery.\n"
         @"Efficient always spares: moving artwork, shaders and the visualiser rest, backgrounds run at 15 frames a second and lyrics at 30. Coolest and longest on battery.");
 

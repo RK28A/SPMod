@@ -7,10 +7,19 @@
 
 static char kStyleKey;
 
+// The look a card is made with: the style chosen, or the plain outline while the profile spares the glass.
+static NSInteger cardStyle(void) {
+    return SGPerfPlainGlass() ? 3 : SGRGlassStyleNow();
+}
+
+static NSInteger cardLook(void) {
+    return SGPerfPlainGlass() ? 3000 : SGRGlassLookNow();
+}
+
 // Style 3 (Outline) is no glass at all: a bright rim on a breath of white, the lightest to draw.
 static UIView *newCard(void) {
     UIView *card = nil;
-    if (SGRGlassStyleNow() == 3) {
+    if (cardStyle() == 3) {
         card = [UIView new];
         card.backgroundColor = [UIColor colorWithWhite:1 alpha:0.05];
         card.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.2].CGColor;
@@ -28,7 +37,7 @@ static UIView *newCard(void) {
             card.layer.borderWidth = 1;
         }
     }
-    objc_setAssociatedObject(card, &kStyleKey, @(SGRGlassLookNow()), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(card, &kStyleKey, @(cardLook()), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     card.userInteractionEnabled = NO;
     card.accessibilityElementsHidden = YES;
     return card;
@@ -42,7 +51,7 @@ void SGRGlassCard(UIView *row, const void *key, CGRect frame, CGFloat radius, BO
     }
     // A style chosen in Liquid Glass reaches the cards on screen at their next pass, each as a new card: an
     // effect view keeps the look of the glass it was made with when it is only handed another.
-    if (card && [objc_getAssociatedObject(card, &kStyleKey) integerValue] != SGRGlassLookNow()) {
+    if (card && [objc_getAssociatedObject(card, &kStyleKey) integerValue] != cardLook()) {
         [card removeFromSuperview];
         card = nil;
     }

@@ -671,3 +671,7 @@ gives the container an empty mask while the player has had no track for a second
 attribute is forced off with the rest of Spoof Premium; a Free account's 1 played every list shuffled with the
 button off. **Connect relay:** the same question is relayed once in 6 s in front and once in 45 s behind the lock
 screen (it was 3 s, always).
+
+**Warm before hot (majbranch).** `SGPerfSpare` answers YES from thermal state Fair on in Automatic, so the
+animated backgrounds drop to 15 frames a second before the phone is hot; `SGPerfPlainGlass` (hot in Automatic,
+always in Efficient) has `SGRGlassCard` draw the rows' cards as outlines instead of panes of glass.

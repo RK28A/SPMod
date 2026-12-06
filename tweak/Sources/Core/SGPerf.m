@@ -26,6 +26,11 @@ void SGPerfSetProfile(SGPerfProfile profile) {
     });
 }
 
+// Fair, the first step up from cool: reached within minutes of use, long before iOS dims the screen.
+static BOOL warm(void) {
+    return NSProcessInfo.processInfo.thermalState >= NSProcessInfoThermalStateFair;
+}
+
 static BOOL hot(void) {
     return NSProcessInfo.processInfo.thermalState >= NSProcessInfoThermalStateSerious;
 }
@@ -40,7 +45,16 @@ BOOL SGPerfSpare(void) {
         case SGPerfEfficient: return YES;
         case SGPerfAutomatic: break;
     }
-    return hot() || NSProcessInfo.processInfo.lowPowerModeEnabled;
+    return warm() || NSProcessInfo.processInfo.lowPowerModeEnabled;
+}
+
+BOOL SGPerfPlainGlass(void) {
+    switch (SGPerfProfileNow()) {
+        case SGPerfSmooth: return critical();
+        case SGPerfEfficient: return YES;
+        case SGPerfAutomatic: break;
+    }
+    return hot();
 }
 
 BOOL SGPerfRestMotion(void) {
@@ -72,6 +86,7 @@ NSString *SGPerfSummary(void) {
             break;
     }
     if (hot()) return @"Spared: the phone is hot";
+    if (warm()) return @"Backgrounds slowed: the phone is warm";
     if (lowPower) return @"Spared: Low Power Mode";
     return @"Everything running";
 }
