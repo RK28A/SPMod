@@ -33,10 +33,10 @@ SG_NOVA := ../vendor/nova
 ifneq ($(wildcard $(SG_NOVA)/libnova.a),)
 spotifyglass_FILES += $(shell find Sources/Shared/NOVA -name '*.mm' | sort)
 spotifyglass_CFLAGS += -DSG_NOVA=1 -I$(SG_NOVA)/include
-spotifyglass_CCFLAGS += -std=c++17
 spotifyglass_OBJ_FILES += $(SG_NOVA)/libnova.a
 spotifyglass_LDFLAGS += -lc++
-Sources/Shared/NOVA/NOVAEngine.mm_CFLAGS := -Wno-error
+# Per file: Theos hands CCFLAGS to the Swift importer too, which refuses a C++ standard.
+Sources/Shared/NOVA/NOVAEngine.mm_CFLAGS := -std=c++17 -Wno-error
 else
 spotifyglass_FILES := $(filter-out Sources/Shared/NOVA/%,$(spotifyglass_FILES))
 endif

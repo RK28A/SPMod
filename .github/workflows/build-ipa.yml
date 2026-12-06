@@ -86,14 +86,24 @@ jobs:
       # NOVA's engine, llama.cpp at the commit scripts/build-nova.sh pins: built once, then kept. If it fails the
       # tweak still builds, without NOVA.
       - name: NOVA engine, kept between runs
-        uses: actions/cache@v4
+        id: nova
+        uses: actions/cache/restore@v4
         with:
           path: vendor/nova
           key: nova-ios-${{ hashFiles('scripts/build-nova.sh') }}
 
       - name: Build the NOVA engine
+        if: steps.nova.outputs.cache-hit != 'true'
         continue-on-error: true
         run: bash scripts/build-nova.sh
+
+      # Kept as soon as it is built, so a tweak that fails to compile afterwards does not cost the engine again.
+      - name: Keep the NOVA engine
+        if: steps.nova.outputs.cache-hit != 'true' && hashFiles('vendor/nova/libnova.a') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: vendor/nova
+          key: nova-ios-${{ hashFiles('scripts/build-nova.sh') }}
 
       - run: make release ICON="${{ steps.icon.outputs.path }}"
 
