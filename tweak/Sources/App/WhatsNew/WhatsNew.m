@@ -10,13 +10,14 @@
 #import "WhatsNew.h"
 
 static NSString *const kSeenKey = @"spotifyglass.whatsNew.seen";
-static NSString *const kNotesID = @"2026-12-06b";
+static NSString *const kNotesID = @"2026-12-06c";
 
 // symbol, title, what it does and where it is.
 static NSArray<NSArray<NSString *> *> *notes(void) {
     return @[
         @[@"arrow.triangle.2.circlepath", @"8D audio", @"The music turns round your head, for headphones. Mod Settings → Audio effects → 8D audio."],
         @[@"flashlight.on.fill", @"Flashlight on the beat", @"The torch flashes with the music's taps. Mod Settings → Vibrations."],
+        @[@"sparkles", @"Extras from Taurus 2", @"Game Mode (Spotify plays along with a game), a colour or a rainbow for the player's title, and particle themes over the app. Mod Settings → Extras."],
         @[@"speedometer", @"Performance profiles", @"Automatic, Smooth or Efficient: how much the animations may cost. Mod Settings → Performance."],
         @[@"timer", @"Lyrics timing per song", @"Lyrics early or late on one song? Set it for that song alone. Player → ⋯ → Lyrics Timing."],
         @[@"slider.horizontal.3", @"Sound that stays with the song", @"Bass, boost, saturation, speed, pitch and reverb are kept for each song; the others play plain. Bass now goes to 30 dB and saturates past 15. Player → ⋯ → Speed, pitch and sound."],

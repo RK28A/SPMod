@@ -684,3 +684,10 @@ duller behind. *Flashlight on the beat* (`Shared/Flashlight/`, `spotifyglass.fla
 a 60 ms flash for each tap Music Haptics plays, never in the background, hot or in Low Power Mode. Not brought
 over: 3D themes, NOVA, Game Mode, RecSteer, the feedback page, the fork's intro, a video of one's own as a
 track's Canvas, animated playlist covers, the player's title colour, the New Releases tab.
+
+**From Taurus 2, as it is.** With the MIT license its author gave the project on 2026-12-06 (NOTICE.md keeps it and
+what it covers), three of the fork's own modules are in as they were written: `Shared/GameMode/` (the audio
+session asked to mix with other apps), `Shared/PlayerTitleColor/` (a colour or a rainbow on the player's title;
+here it does nothing until one is chosen) and `Shared/Themes3D/` (a particle overlay on the window and its page;
+the fork's hooks on every page are replaced by `Themes3DLaunch.m`, which puts the theme back as the app comes to
+the front). They are under Mod Settings > Extras (`App/ModSettings.x`).

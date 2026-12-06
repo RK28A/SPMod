@@ -35,6 +35,9 @@
 #import "App/About/About.h"
 #import "App/DevTools/Developer.h"
 #import "App/Performance/Performance.h"
+#import "Shared/GameMode/GameMode.h"
+#import "Shared/PlayerTitleColor/PlayerTitleColor.h"
+#import "Shared/Themes3D/SGThemes3DPage.h"
 #import "Pages.h"
 #import "Redesigned/Kit/SGRAccentWash.h"
 #import "Redesigned/Kit/SGRAccent.h"
@@ -53,6 +56,29 @@ static char kRowKey, kInsetKey;
 
 static SGModRow *pageRow(NSString *title, NSString *symbol, UIViewController *(^page)(void)) {
     return SGWithSymbol(SGPageRow(title, page), symbol);
+}
+
+// What came from Taurus 2 (NOTICE.md): each its own page, and the particle themes on a sheet, since their page
+// is a plain controller that Spotify's navigation stack does not take.
+static void showThemes3D(void) {
+    UIViewController *page = [SGThemes3DMenu makePageViewController];
+    if (!page.title.length) page.title = @"3D themes";
+    UINavigationController *sheet = [[UINavigationController alloc] initWithRootViewController:page];
+    sheet.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
+    __weak UINavigationController *weakSheet = sheet;
+    page.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemClose
+        primaryAction:[UIAction actionWithHandler:^(UIAction *action) { [weakSheet dismissViewControllerAnimated:YES completion:nil]; }]];
+    [SGTopController() presentViewController:sheet animated:YES completion:nil];
+}
+
+static UIViewController *extrasPage(void) {
+    SGModRow *game = SGPageRow(@"Game Mode", ^UIViewController *{ return SGGameModeSettingsPage(); });
+    game.value = ^NSString *{ return SGGameModeEnabled() ? @"On" : @"Off"; };
+    SGModRow *title = SGPageRow(@"Player title color", ^UIViewController *{ return SGPlayerTitleColorSettingsPage(); });
+    SGModRow *themes = SGActionRow(@"3D themes", @"Particles over the whole app: snow, leaves, sparks. They warm the phone", ^{ showThemes3D(); });
+    return [[SGModPage alloc] initWithTitle:@"Extras" intro:nil sections:@[
+        SGSection(nil, @[SGWithSymbol(game, @"gamecontroller"), SGWithSymbol(title, @"paintbrush"), SGWithSymbol(themes, @"snowflake")]),
+    ] footer:@"From Taurus 2, under the MIT license its author gave it."];
 }
 
 @interface SGRootSettingsPage : SGModPage <UITextFieldDelegate>
@@ -314,6 +340,7 @@ static UIViewController *modSettingsPage(void) {
         [parts addObject:pageRow(@"Artists", @"person.2", ^UIViewController *{ return SGRArtistSettingsPage(); })];
     }
     else [parts addObject:pageRow(@"Home & Library", @"house", ^UIViewController *{ return SGHomeSettingsPage(); })];
+    [parts addObject:pageRow(@"Extras", @"sparkles", ^UIViewController *{ return extrasPage(); })];
     SGModRow *performance = pageRow(@"Performance", @"speedometer", ^UIViewController *{ return SGPerformancePage(); });
     performance.value = ^NSString *{ return SGPerformanceProfileName(); };
     [parts addObject:performance];
