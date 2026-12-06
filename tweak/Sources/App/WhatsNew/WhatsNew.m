@@ -17,7 +17,7 @@ static NSArray<NSArray<NSString *> *> *notes(void) {
     return @[
         @[@"speedometer", @"Performance profiles", @"Automatic, Smooth or Efficient: how much the animations may cost. Mod Settings → Performance."],
         @[@"timer", @"Lyrics timing per song", @"Lyrics early or late on one song? Set it for that song alone. Player → ⋯ → Lyrics Timing."],
-        @[@"slider.horizontal.3", @"Sound that stays with the song", @"Bass, boost, saturation, speed, pitch and reverb are kept for each song; the others play plain. Player → ⋯ → Speed, pitch and sound."],
+        @[@"slider.horizontal.3", @"Sound that stays with the song", @"Bass, boost, saturation, speed, pitch and reverb are kept for each song; the others play plain. Bass now goes to 30 dB and saturates past 15. Player → ⋯ → Speed, pitch and sound."],
         @[@"rectangle.landscape.rotate", @"Landscape player", @"Turn the phone: a large cover, the time bar and the lyrics side by side."],
         @[@"location", @"Location", @"The account's country follows where you are, checked at each launch. Mod Settings → Location."],
         @[@"person.2.wave.2", @"Web Jam everywhere", @"Start it from the device picker or a chat; the code and the link come up on tap."],

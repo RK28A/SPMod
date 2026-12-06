@@ -1510,11 +1510,19 @@ typedef struct {
     if (hidden) [self stopShaderEffects];
 }
 
+// The rate the profile asks for is the one preferred, down to half of it, and the screen's own stays allowed:
+// a link capped under it drags the player's transitions down. CAFrameRateRangeMake takes minimum, maximum,
+// preferred, and throws when they are not in that order.
+static CAFrameRateRange linkRange(void) {
+    float rate = MAX(15.0f, (float)SGPerfLyricsRate());
+    float most = MAX(rate, MAX(60.0f, (float)UIScreen.mainScreen.maximumFramesPerSecond));
+    return CAFrameRateRangeMake(rate / 2, most, rate);
+}
+
 // The profile or the phone's heat changed (on any thread): the running link takes its new rate.
 - (void)paceLink {
     dispatch_async(dispatch_get_main_queue(), ^{
-        float rate = SGPerfLyricsRate();
-        self->_link.preferredFrameRateRange = CAFrameRateRangeMake(MIN(30, rate), rate, MAX(rate, 60));
+        self->_link.preferredFrameRateRange = linkRange();
     });
 }
 
@@ -1523,8 +1531,7 @@ typedef struct {
     if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
     _link = [CADisplayLink displayLinkWithTarget:self selector:@selector(tick)];
     // 60 a second is smooth for a word's sweep and half the power; the profile says more or less (SGPerf.h).
-    float rate = SGPerfLyricsRate();
-    _link.preferredFrameRateRange = CAFrameRateRangeMake(MIN(30, rate), rate, MAX(rate, 60));
+    _link.preferredFrameRateRange = linkRange();
     [_link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
 }
 

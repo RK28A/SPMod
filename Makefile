@@ -16,11 +16,15 @@ FLEX_ARG := $(if $(filter 0,$(FLEX)),--no-flex,)
 DEV_NAME ?= SPMod.dev
 DEV_ICON ?= docs/icon.png
 
+# A picture of your own as the released app's icon: make release ICON=path.png (a square PNG).
+ICON ?=
+ICON_ARG := $(if $(strip $(ICON)),--icon "$(strip $(ICON))",)
+
 .PHONY: build release install trees session log flags
 build:    ## FLEX + glass IPA into out/
 	bash ./scripts/pipeline.sh $(IPA) $(SAFARI_ARG)
 release:  ## glass only, no FLEX
-	bash ./scripts/pipeline.sh $(IPA) $(SAFARI_ARG) --no-flex --name "SPMod" -o out/SPMod.ipa
+	bash ./scripts/pipeline.sh $(IPA) $(SAFARI_ARG) --no-flex --name "SPMod" $(ICON_ARG) -o out/SPMod.ipa
 install:  ## build, sign with your certificate, push to the phone on USB (FLEX=1 to take FLEX too)
 	bash ./scripts/pipeline.sh $(IPA) $(SAFARI_ARG) --install $(FLEX_ARG) --name "$(DEV_NAME)" --icon "$(DEV_ICON)" -o out/SPMod.dev.ipa
 trees:    ## record per-screen view trees into trees/ (needs a FLEX build on the phone)

@@ -1035,7 +1035,7 @@ static BOOL passedOver(UIView *row) {
 // Any view across the list's width is a row: the library's are containers of its own, not cells. A row is
 // looked at when it comes to a new place (it is reused as the list scrolls) and at most twice a second
 // where it stays, not on every frame.
-static void clearRows(UICollectionView *list) {
+static void clearRowsAgain(UICollectionView *list, BOOL again) {
     static char kPlaceKey, kWhenKey;
     CGFloat across = list.bounds.size.width * 0.9;
     CFTimeInterval now = CACurrentMediaTime();
@@ -1043,7 +1043,7 @@ static void clearRows(UICollectionView *list) {
         if (row.bounds.size.width < across || [row isKindOfClass:UIImageView.class] || passedOver(row)) continue;
         CGFloat top = CGRectGetMinY(row.frame);
         NSNumber *place = objc_getAssociatedObject(row, &kPlaceKey), *when = objc_getAssociatedObject(row, &kWhenKey);
-        if (place && when && fabs(place.doubleValue - top) < 0.5 && now - when.doubleValue < 0.5) continue;
+        if (!again && place && when && fabs(place.doubleValue - top) < 0.5 && now - when.doubleValue < 0.5) continue;
         objc_setAssociatedObject(row, &kPlaceKey, @(top), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         objc_setAssociatedObject(row, &kWhenKey, @(now), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         if (darkFill(row.backgroundColor)) row.backgroundColor = UIColor.clearColor;
@@ -1058,13 +1058,38 @@ static void clearRows(UICollectionView *list) {
     }
 }
 
+static void clearRows(UICollectionView *list) {
+    clearRowsAgain(list, NO);
+}
+
 @interface SGBackdropListWatcher : NSObject
 @end
 
-@implementation SGBackdropListWatcher
+// A list filling in (the feed arriving after a cold launch) changes its content's size with no scroll, and
+// Spotify paints a row after laying it out: the rows are looked at then, and again a little later, each one
+// whatever was last seen of it. Until this, Home's sections stayed black boxes until the first scroll.
+@implementation SGBackdropListWatcher {
+    BOOL _settling;
+}
 
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)context {
-    if ([object isKindOfClass:UICollectionView.class]) clearRows(object);
+    if (![object isKindOfClass:UICollectionView.class]) return;
+    clearRows(object);
+    if (_settling || ![keyPath isEqualToString:@"contentSize"]) return;
+    _settling = YES;
+    __weak UICollectionView *list = object;
+    __weak SGBackdropListWatcher *weakSelf = self;
+    NSArray<NSNumber *> *waits = @[@0.05, @0.4, @1.2];
+    for (NSNumber *wait in waits) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(wait.doubleValue * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            UICollectionView *shown = list;
+            if (shown.window) clearRowsAgain(shown, YES);
+            if (wait == waits.lastObject) {
+                SGBackdropListWatcher *watcher = weakSelf;
+                if (watcher) watcher->_settling = NO;
+            }
+        });
+    }
 }
 
 @end
@@ -1076,6 +1101,7 @@ static void watchRows(UICollectionView *list) {
     SGBackdropListWatcher *watcher = [SGBackdropListWatcher new];
     objc_setAssociatedObject(list, &key, watcher, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     [list addObserver:watcher forKeyPath:@"contentOffset" options:0 context:NULL];
+    [list addObserver:watcher forKeyPath:@"contentSize" options:0 context:NULL];
 }
 
 void SGBackdropClearFills(UIView *page, UIView *behind) {

@@ -52,7 +52,10 @@ need cyan "uv tool install 'cyan @ git+https://github.com/asdfzxcvbn/pyzule-rw'"
 # cyan skips -k with only a warning when its environment has no Pillow.
 if [ -n "$ICON" ]; then
   [ -f "$ICON" ] || { echo "no such icon: $ICON" >&2; exit 1; }
-  "$(dirname "$(readlink -f "$(command -v cyan)")")/python" -c 'import PIL' 2>/dev/null \
+  # cyan's own Python: beside it in a uv tool's environment, the one its first line names when pip installed it.
+  CYAN_PY="$(dirname "$(readlink -f "$(command -v cyan)")")/python"
+  [ -x "$CYAN_PY" ] || CYAN_PY="$(head -1 "$(command -v cyan)" | sed -e 's/^#!//' -e 's/^ *//' -e 's/ .*$//')"
+  "$CYAN_PY" -c 'import PIL' 2>/dev/null \
     || { echo "cyan has no Pillow for --icon -> uv tool install --force --with pillow 'cyan @ git+https://github.com/asdfzxcvbn/pyzule-rw'" >&2; exit 1; }
 fi
 

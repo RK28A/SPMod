@@ -30,6 +30,45 @@ static NSString *currentFile(void) {
     return iconFiles().firstObject;
 }
 
+// The icon chosen, kept with the settings (About/Vault.x): iOS forgets an alternate icon when the app is
+// deleted, so after "Keep my configuration" on a new install the stored one is asked for again.
+static NSString *const kChosenKey = @"spotifyglass.appIcon";
+
+static void remember(NSString *file) {
+    if (file.length) [NSUserDefaults.standardUserDefaults setObject:file forKey:kChosenKey];
+}
+
+static void putBackChosen(void) {
+    NSString *chosen = [NSUserDefaults.standardUserDefaults stringForKey:kChosenKey];
+    NSString *current = currentFile();
+    if (!chosen.length) {
+        // A build before the key: what is on the home screen now is what was chosen.
+        if (alternateName(current)) remember(current);
+        return;
+    }
+    if ([chosen isEqualToString:current] || ![availableFiles() containsObject:chosen]) return;
+    if (!UIApplication.sharedApplication.supportsAlternateIcons) return;
+    // The icons are Liquid Glass stacks with nothing flat to fall back on (scripts/app-icons.sh).
+    if (@available(iOS 26.0, *)) {
+        [UIApplication.sharedApplication setAlternateIconName:alternateName(chosen) completionHandler:^(NSError *error) {
+            SGLog(@"app icon: %@ put back from the kept settings: %@", chosen, error ?: @"set");
+        }];
+    }
+}
+
+// Once a launch, with the app in front and its first screens settled: iOS confirms the change in an alert.
+__attribute__((constructor)) static void putBackChosenAtLaunch(void) {
+    __block id token = [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:nil
+                                                                   usingBlock:^(NSNotification *note) {
+        if (!token) return;
+        [NSNotificationCenter.defaultCenter removeObserver:token];
+        token = nil;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            if (UIApplication.sharedApplication.applicationState == UIApplicationStateActive) putBackChosen();
+        });
+    }];
+}
+
 static NSString *titleOf(NSString *file) {
     NSUInteger index = [iconFiles() indexOfObject:file];
     return index == NSNotFound ? file : iconTitles()[index];
@@ -54,7 +93,7 @@ static UIImage *preview(NSString *file) {
     if (!(self = [super initWithStyle:UITableViewStyleInsetGrouped])) return nil;
     self.title = @"App icon";
     _files = availableFiles();
-    _footer = SGNote(@"iOS confirms each change in an alert of its own. The name under the icon is set when the app is signed: rename it in Feather, Sideloadly or whatever signs it.");
+    _footer = SGNote(@"iOS confirms each change in an alert of its own. The icon is kept with your settings and put back after a reinstall. A photo of your own can only be set when the IPA is built (the icon_url box of Build SPMod IPA): iOS takes icons from inside the app. The name under the icon is set when the app is signed: rename it in Feather, Sideloadly or whatever signs it.");
     return self;
 }
 
@@ -112,6 +151,7 @@ static UIImage *preview(NSString *file) {
     [UIApplication.sharedApplication setAlternateIconName:alternateName(file) completionHandler:^(NSError *error) {
         dispatch_async(dispatch_get_main_queue(), ^{
             SGLog(@"app icon: %@ -> %@", file, error ?: @"set");
+            if (!error) remember(file);
             [weakTable reloadData];
             if (!error) return;
             UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"The icon did not change"
