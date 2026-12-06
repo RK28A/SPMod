@@ -236,7 +236,7 @@ static UIViewPropertyAnimator *setBlurIntensity(UIVisualEffectView *view, UIView
     [center addObserver:self selector:@selector(suspendMotion) name:UIApplicationWillResignActiveNotification object:nil];
     [center addObserver:self selector:@selector(resumeMotion) name:UIApplicationDidBecomeActiveNotification object:nil];
     for (NSNotificationName name in @[UIApplicationDidEnterBackgroundNotification,
-                                      NSProcessInfoPowerStateDidChangeNotification, NSProcessInfoThermalStateDidChangeNotification, UIAccessibilityReduceMotionStatusDidChangeNotification]) {
+                                      NSProcessInfoPowerStateDidChangeNotification, NSProcessInfoThermalStateDidChangeNotification, SGPerfDidChangeNotification, UIAccessibilityReduceMotionStatusDidChangeNotification]) {
         [center addObserver:self selector:@selector(updateMotionSoon) name:name object:nil];
     }
     [center addObserver:self selector:@selector(updateDim) name:UIAccessibilityDarkerSystemColorsStatusDidChangeNotification object:nil];
@@ -910,7 +910,7 @@ void SGRPlayerMenuSetBackground(SGRPlayerBackgroundKind kind) {
     // as either changes. The power state is reported off the main thread, which must not wait for main
     // (AGENTS.md), so the observer takes it where it is posted and hops.
     __block BOOL allowed = motionAllowed();
-    for (NSNotificationName name in @[NSProcessInfoPowerStateDidChangeNotification, NSProcessInfoThermalStateDidChangeNotification, UIAccessibilityReduceMotionStatusDidChangeNotification]) {
+    for (NSNotificationName name in @[NSProcessInfoPowerStateDidChangeNotification, NSProcessInfoThermalStateDidChangeNotification, SGPerfDidChangeNotification, UIAccessibilityReduceMotionStatusDidChangeNotification]) {
         [NSNotificationCenter.defaultCenter addObserverForName:name object:nil queue:nil usingBlock:^(NSNotification *note) {
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (motionAllowed() == allowed) return;

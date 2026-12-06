@@ -1,6 +1,7 @@
 #import "Core/SGCore.h"
 #import "Settings/SGPageStyle.h"
 #import "About.h"
+#import "App/WhatsNew/WhatsNew.h"
 #import "App/Onboarding/Onboarding.h"
 #import "Shared/AutoMix/AutoMix.h"
 
@@ -96,7 +97,9 @@ UIViewController *SGAboutPage(void) {
     NSString *spotify = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"unknown";
     NSMutableArray<SGModSection *> *sections = [NSMutableArray arrayWithObject:SGSection(nil, @[
         SGStatRow(@"Version", ^NSString *{ return @(SG_VERSION); }),
+        SGStatRow(@"Build", ^NSString *{ return @(SG_BUILD); }),
         SGStatRow(@"Spotify", ^NSString *{ return spotify; }),
+        withSymbol(SGActionRow(@"What's new", @"What the last updates added", ^{ SGWhatsNewShow(); }), @"sparkles"),
     ])];
     SGModRow *appIcon = SGAppIconRow();
     if (appIcon) [sections addObject:SGSection(nil, @[withSymbol(appIcon, @"app")])];

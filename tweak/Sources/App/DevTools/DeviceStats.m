@@ -236,6 +236,7 @@ UIViewController *SGDeviceStatsPage(void) {
                     [bundle objectForInfoDictionaryKey:@"CFBundleVersion"] ?: @"?"];
         }),
         stat(@"SPMod", @"sparkles", ^NSString *{ return @SG_VERSION; }),
+        stat(@"Build", @"hammer", ^NSString *{ return @SG_BUILD; }),
         stat(@"Look", @"paintpalette", ^NSString *{ return SGRedesignedUI() ? @"Redesigned" : @"Native"; }),
         stat(@"Bundle", @"shippingbox", ^NSString *{ return bundle.bundleIdentifier ?: @"?"; }),
     ]);

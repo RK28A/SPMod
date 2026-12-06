@@ -78,8 +78,17 @@ NSString *SGKaraokeLineText(SGKaraokeLine *line);
 // When the singing of a line is over: its own end, or its backing's when that runs on past it.
 NSInteger SGKaraokeSungEnd(SGKaraokeLine *line);
 NSInteger SGKaraokeLeadLine(NSArray<SGKaraokeLine *> *lines, NSInteger ms);
-// The page's own delay in milliseconds, added to Spotify's position before a line is found.
+// The page's own delay in milliseconds, added to Spotify's position before a line is found. It carries the
+// playing song's own offset too (below), so the lock screen's lines follow it.
 NSInteger SGKaraokeDelayMs(void);
+// A song's own timing, for lyrics that run early or late on that song alone: milliseconds the lines are moved
+// by, later when positive. Kept per track id; 0 (and no entry) for a song left alone.
+#define SGKeyLyricsSongOffsets @"spotifyglass.lyrics.songOffsets"
+extern NSNotificationName const SGKaraokeSongOffsetDidChangeNotification;
+NSInteger SGKaraokeSongOffsetMs(NSString *track);
+void SGKaraokeSetSongOffsetMs(NSString *track, NSInteger ms);
+// The playing song's offset; cheap enough to ask on every frame.
+NSInteger SGKaraokePlayingOffsetMs(void);
 BOOL SGKaraokeUnspacedScript(NSString *text);
 void SGKaraokeAlignVoices(NSArray<SGKaraokeLine *> *lines);
 

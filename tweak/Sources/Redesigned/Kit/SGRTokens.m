@@ -88,8 +88,9 @@ BOOL SGRReduceMotion(void) {
 }
 
 BOOL SGRLowPowerHoldsMotion(void) {
-    // A phone running hot rests its motion whatever the switch says: that is what heats it most.
-    if (NSProcessInfo.processInfo.thermalState >= NSProcessInfoThermalStateSerious) return YES;
+    // A phone running hot rests its motion whatever the switch says (that is what heats it most), and so
+    // does the Efficient profile; Smooth only gives way to critical heat and still honours Low Power Mode.
+    if (SGPerfRestMotion()) return YES;
     return NSProcessInfo.processInfo.lowPowerModeEnabled && !SGFlag(SGRKeyMotionLowPower, NO);
 }
 

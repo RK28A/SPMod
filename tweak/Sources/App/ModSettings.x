@@ -34,6 +34,7 @@
 #import "Shared/ListeningStats/ListeningStats.h"
 #import "App/About/About.h"
 #import "App/DevTools/Developer.h"
+#import "App/Performance/Performance.h"
 #import "Pages.h"
 #import "Redesigned/Kit/SGRAccentWash.h"
 #import "Redesigned/Kit/SGRAccent.h"
@@ -313,6 +314,9 @@ static UIViewController *modSettingsPage(void) {
         [parts addObject:pageRow(@"Artists", @"person.2", ^UIViewController *{ return SGRArtistSettingsPage(); })];
     }
     else [parts addObject:pageRow(@"Home & Library", @"house", ^UIViewController *{ return SGHomeSettingsPage(); })];
+    SGModRow *performance = pageRow(@"Performance", @"speedometer", ^UIViewController *{ return SGPerformancePage(); });
+    performance.value = ^NSString *{ return SGPerformanceProfileName(); };
+    [parts addObject:performance];
     [parts addObject:pageRow(@"Misc", @"ellipsis.circle", ^UIViewController *{ return miscSettingsPage(); })];
     SGModRow *location = pageRow(@"Location", @"location", ^UIViewController *{ return SGLocationPage(); });
     location.value = ^NSString *{

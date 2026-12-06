@@ -202,8 +202,17 @@ static CGPathRef ribbon(CGSize size, CGFloat top, CGFloat height, CGFloat phase)
         self.userInteractionEnabled = NO;
         self.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(rebuild) name:UIApplicationWillEnterForegroundNotification object:nil];
+        // What the scene may cost changes with the profile, the phone's heat and Low Power Mode.
+        for (NSNotificationName name in @[SGPerfDidChangeNotification, NSProcessInfoThermalStateDidChangeNotification, NSProcessInfoPowerStateDidChangeNotification]) {
+            [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(paceChanged) name:name object:nil];
+        }
     }
     return self;
+}
+
+// These come on any thread.
+- (void)paceChanged {
+    dispatch_async(dispatch_get_main_queue(), ^{ [self rebuild]; });
 }
 
 - (void)dealloc {
@@ -260,8 +269,10 @@ static CGPathRef ribbon(CGSize size, CGFloat top, CGFloat height, CGFloat phase)
     sg_spread = SGBackdropTuneValue(SGBackdropTuneSpread, _style);
     double glow = SGBackdropTuneValue(SGBackdropTuneGlow, _style);
     NSInteger rate = SGInt(SGKeyBackdropRate, 0);
-    // A hot phone or Low Power Mode: the scene moves at 15 frames a second whatever is chosen.
-    BOOL spare = NSProcessInfo.processInfo.thermalState >= NSProcessInfoThermalStateSerious || NSProcessInfo.processInfo.lowPowerModeEnabled;
+    // Spared (a hot phone, Low Power Mode or the Efficient profile): the scene moves at 15 frames a second
+    // whatever is chosen. The Smooth profile runs it at the screen's own rate.
+    BOOL spare = SGPerfSpare();
+    if (SGPerfProfileNow() == SGPerfSmooth && !spare) rate = 2;
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
     [self build:size still:still];

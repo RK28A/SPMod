@@ -1,5 +1,6 @@
 #import <objc/runtime.h>
 #import "Shared/Fusion/Fusion.h"
+#import "Redesigned/Lyrics/LyricsTiming.h"
 #import "Core/SGCore.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "Shared/Player/SpeedPitch.h"
@@ -309,11 +310,13 @@ static void keepRows(NSArray<SGRPlayerMenuSpotifyRow *> *rows, NSString *signatu
 @property (nonatomic) NSTimeInterval tappedAt;
 @property (nonatomic, strong) NSTimer *poll;
 @property (nonatomic, strong) id speedObserver;
+@property (nonatomic, strong) id timingObserver;
 @end
 
 @implementation SGRPlayerMenuTakeover
 - (void)dealloc {
     if (_speedObserver) [NSNotificationCenter.defaultCenter removeObserver:_speedObserver];
+    if (_timingObserver) [NSNotificationCenter.defaultCenter removeObserver:_timingObserver];
     [_poll invalidate];
 }
 
@@ -618,6 +621,18 @@ static SGRPlayerMenuItem *lyricsSourceItem(SGRPlayerMenuTakeover *takeover) {
     return item;
 }
 
+// The playing song's own lyrics timing (LyricsTiming.h), for lyrics that run early or late on it.
+static SGRPlayerMenuItem *lyricsTimingItem(void) {
+    NSString *track = SGKaraokePlayingTrack();
+    SGRPlayerMenuItem *item = [SGRPlayerMenuItem itemWithTitle:@"Lyrics Timing" image:symbol(@"timer") action:nil];
+    item.key = @"spotifyglass.lyricsTiming";
+    item.subtitle = SGRLyricsTimingText(SGKaraokeSongOffsetMs(track));
+    item.disabled = !track.length;
+    item.makeExpansion = ^UIView *{ return SGRLyricsTimingPanelMake(); };
+    item.expansionHeight = SGRLyricsTimingPanelHeight;
+    return item;
+}
+
 static SGRPlayerMenuItem *downloadItem(SGRPlayerMenuTakeover *takeover) {
     SGRPlayerMenuItem *item = [SGRPlayerMenuItem itemWithTitle:@"Download" image:symbol(@"arrow.down.circle") action:^{
         Class<SGDownloadsCompanion> companion = SGDownloadsCompanion();
@@ -724,6 +739,7 @@ static NSArray<SGRPlayerMenuSection *> *sectionsFor(SGRPlayerMenuTakeover *t, NS
     [main addObject:backgroundStyleItem(t)];
     [main addObject:lyricsBlurItem(t)];
     [main addObject:lyricsSourceItem(t)];
+    [main addObject:lyricsTimingItem()];
     [main addObject:downloadItem(t)];
     [main addObject:downloadLosslessItem(t)];
     [main addObject:fusionShuffleItem(t)];
@@ -899,6 +915,10 @@ static SGRPlayerMenuTakeover *takeoverFor(UIViewController *menu) {
         [weak.card setSubtitle:note.userInfo[@"summary"] forKey:@"spotifyglass.speedPitch"];
         // Pitch following speed folds its slider away, and the panel with it.
         [weak.card setExpansionHeight:SGSpeedPitchPanelHeight() forKey:@"spotifyglass.speedPitch"];
+    }];
+    t.timingObserver = [NSNotificationCenter.defaultCenter addObserverForName:SGKaraokeSongOffsetDidChangeNotification object:nil
+                                                                       queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+        [weak.card setSubtitle:SGRLyricsTimingText(SGKaraokePlayingOffsetMs()) forKey:@"spotifyglass.lyricsTiming"];
     }];
     t.poll = [NSTimer timerWithTimeInterval:kRowsPoll repeats:YES block:^(NSTimer *timer) {
         SGRPlayerMenuTakeover *strong = weak;

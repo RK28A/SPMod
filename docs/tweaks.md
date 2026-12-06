@@ -626,3 +626,14 @@ onto the floating bars (`SGRFloatingBarsTop`, `SGRTabBarDidMoveNotification`), t
 distance back. **Web Jam in Messages** (`Shared/Jam/ChatJam.x`, both looks): the chat's Jam button sends the Web
 Jam address with a key (`⟦spjam:nonce|url⟧`); rows holding the key are sized to nothing and see-through, and one
 from the other person asks once whether to join (same Wi-Fi only).
+
+**Performance (majbranch).** `Core/SGPerf.h` holds the profile (Automatic, Smooth, Efficient; key
+`spotifyglass.performance.profile`) and answers `SGPerfSpare`, `SGPerfRestMotion` and `SGPerfLyricsRate` for
+everything decorative: `Settings/SGBackdrop.m` (frame rate), `SGRLowPowerHoldsMotion` (moving artwork, shaders,
+visualiser, Fluid), the lyrics' display link and the visualiser's. It applies as it is chosen
+(`SGPerfDidChangeNotification`). The page is `App/Performance/`. **Lyrics timing per song:**
+`SGKaraokeSongOffsetMs` (`Shared/Lyrics`, key `spotifyglass.lyrics.songOffsets`, by track id) moves the lines on
+the lyrics page, the lock screen and the Live Activity; the player's ⋯ menu sets it
+(`Redesigned/Lyrics/LyricsTiming.m`). **Build stamp:** `SG_BUILD` (commit@day, `tweak/Makefile`) shows in
+Developer > Phone & app stats, Mod, the view tree's first line and the log. **What's new:**
+`App/WhatsNew/WhatsNew.m`, a glass sheet shown once per `kNotesID`; write its notes with each update.

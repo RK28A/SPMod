@@ -152,6 +152,7 @@ static NSString *lyricsLine(NSString *trackID, NSString **next) {
     // Plain text has no line being sung: the note, as for a track with no lyrics.
     if (lines && SGKaraokeLinesTiming(lines) == SGKaraokeTimingNone) lines = nil;
     NSInteger position = SGKaraokePositionMs();
+    if (position >= 0) position -= SGKaraokePlayingOffsetMs();   // the song's own timing (Lyrics.h)
     // With two voices at once, the one that came in first, and the one singing over it as the next.
     NSInteger index = SGKaraokeLeadLine(lines, position);
     *next = index + 1 < (NSInteger)lines.count ? SGKaraokeLineText(lines[index + 1]) : @"";

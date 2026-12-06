@@ -107,9 +107,9 @@ static NSString *treeOfFrontWindow(void) {
     UIWindow *window = frontWindow();
     if (!window) return @"No visible window found.";
     NSMutableString *out = [NSMutableString string];
-    [out appendFormat:@"// SPMod view tree — Spotify %@, iOS %@\n",
+    [out appendFormat:@"// SPMod view tree — Spotify %@, iOS %@, build %s\n",
         [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"?",
-        UIDevice.currentDevice.systemVersion];
+        UIDevice.currentDevice.systemVersion, SG_BUILD];
     UIViewController *root = window.rootViewController;
     if (root) [out appendFormat:@"// top controller: %@\n", NSStringFromClass(root.class)];
     dumpView(window, out, 0);
@@ -251,8 +251,8 @@ static void startTreeButton(void) {
 
 static void copyDiagnostics(void) {
     NSString *diagnostics = [NSString stringWithFormat:
-        @"SPMod %s\nSpotify %@\niOS %@\nDevice %@",
-        SG_VERSION,
+        @"SPMod %s (build %s)\nSpotify %@\niOS %@\nDevice %@",
+        SG_VERSION, SG_BUILD,
         [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"?",
         UIDevice.currentDevice.systemVersion,
         UIDevice.currentDevice.model];

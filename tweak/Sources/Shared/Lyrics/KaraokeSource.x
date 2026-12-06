@@ -4,6 +4,7 @@
 // every frame: the player is caught the first time the app asks it, and its position runs on by itself.
 // With a source of the mod's on, the color-lyrics body is Shared/LyricsSources' to answer and it
 // hands the lines over.
+#import <os/lock.h>
 #import "Core/SGCore.h"
 #import "Core/SGURLSession.h"
 #import "Lyrics.h"
@@ -595,8 +596,52 @@ NSInteger SGKaraokePositionMs(void) {
     return (NSInteger)((state.isPaused ? state.positionAsOfTimestamp : state.position) * 1000);
 }
 
+NSNotificationName const SGKaraokeSongOffsetDidChangeNotification = @"SGKaraokeSongOffsetDidChangeNotification";
+static os_unfair_lock sg_offsetLock = OS_UNFAIR_LOCK_INIT;
+static NSString *sg_offsetTrack;   // the track the kept answer is for
+static NSInteger sg_offsetMs;
+
+static NSDictionary *songOffsets(void) {
+    NSDictionary *all = [NSUserDefaults.standardUserDefaults dictionaryForKey:SGKeyLyricsSongOffsets];
+    return [all isKindOfClass:NSDictionary.class] ? all : @{};
+}
+
+NSInteger SGKaraokeSongOffsetMs(NSString *track) {
+    if (!track.length) return 0;
+    os_unfair_lock_lock(&sg_offsetLock);
+    BOOL known = [track isEqualToString:sg_offsetTrack];
+    NSInteger keptMs = sg_offsetMs;
+    os_unfair_lock_unlock(&sg_offsetLock);
+    if (known) return keptMs;
+    id kept = songOffsets()[track];
+    NSInteger ms = [kept isKindOfClass:NSNumber.class] ? [kept integerValue] : 0;
+    os_unfair_lock_lock(&sg_offsetLock);
+    sg_offsetTrack = [track copy];
+    sg_offsetMs = ms;
+    os_unfair_lock_unlock(&sg_offsetLock);
+    return ms;
+}
+
+void SGKaraokeSetSongOffsetMs(NSString *track, NSInteger ms) {
+    if (!track.length) return;
+    ms = MAX(-5000, MIN(5000, ms));
+    NSMutableDictionary *all = [songOffsets() mutableCopy];
+    if (ms) all[track] = @(ms);
+    else [all removeObjectForKey:track];
+    [NSUserDefaults.standardUserDefaults setObject:all forKey:SGKeyLyricsSongOffsets];
+    os_unfair_lock_lock(&sg_offsetLock);
+    sg_offsetTrack = [track copy];
+    sg_offsetMs = ms;
+    os_unfair_lock_unlock(&sg_offsetLock);
+    [NSNotificationCenter.defaultCenter postNotificationName:SGKaraokeSongOffsetDidChangeNotification object:nil];
+}
+
+NSInteger SGKaraokePlayingOffsetMs(void) {
+    return SGKaraokeSongOffsetMs(SGKaraokePlayingTrack());
+}
+
 NSInteger SGKaraokeDelayMs(void) {
-    return SGInt(SGKeyLyricsDelay, 0);
+    return SGInt(SGKeyLyricsDelay, 0) + SGKaraokePlayingOffsetMs();
 }
 
 void SGKaraokeSeek(NSInteger ms) {

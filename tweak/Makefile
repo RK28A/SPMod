@@ -4,6 +4,8 @@ FINALPACKAGE := 1
 
 SG_VERSION := $(or $(shell cat ../version.txt 2>/dev/null),0.0.0)
 PACKAGE_VERSION := $(SG_VERSION)
+# The commit and day this dylib was built from, shown in Developer > Phone & app stats and in the log.
+SG_BUILD := $(or $(shell git -C .. rev-parse --short HEAD 2>/dev/null),dev)@$(shell date -u +%Y-%m-%d)
 
 include $(THEOS)/makefiles/common.mk
 
@@ -12,7 +14,7 @@ TWEAK_NAME := spotifyglass
 spotifyglass_FILES := $(shell find Sources -name '*.m' -o -name '*.x' -o -name '*.swift' | sort)
 # Web Jam replaces the browser mirror; retain its sources outside the shipped tweak.
 spotifyglass_FILES := $(filter-out Sources/Shared/WebPlayer/%,$(spotifyglass_FILES))
-spotifyglass_CFLAGS := -fobjc-arc -ISources -DSG_VERSION=\"$(SG_VERSION)\"
+spotifyglass_CFLAGS := -fobjc-arc -ISources -DSG_VERSION=\"$(SG_VERSION)\" -DSG_BUILD=\"$(SG_BUILD)\"
 spotifyglass_FRAMEWORKS := UIKit WebKit QuartzCore UniformTypeIdentifiers MediaPlayer CoreImage AudioToolbox AVFoundation CoreVideo ImageIO CoreHaptics Accelerate Network CoreML CoreMotion CoreText NaturalLanguage PhotosUI Metal MetalKit CoreBluetooth
 spotifyglass_RESOURCE_DIRS := Resources
 

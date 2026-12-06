@@ -1324,6 +1324,9 @@ typedef struct {
     // away rather than by the view going: see scheduleLink.
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(scheduleLink) name:UIApplicationDidBecomeActiveNotification object:nil];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(scheduleLink) name:UIApplicationWillResignActiveNotification object:nil];
+    for (NSNotificationName name in @[SGPerfDidChangeNotification, NSProcessInfoThermalStateDidChangeNotification]) {
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(paceLink) name:name object:nil];
+    }
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(stopShaderEffects) name:UIAccessibilityReduceMotionStatusDidChangeNotification object:nil];
     return self;
 }
@@ -1393,7 +1396,7 @@ typedef struct {
     if (_plain) return;   // a line with no time has nowhere to seek to
     for (SGRKaraokeLineView *view in _shown.allValues) {
         if (!CGRectContainsPoint(CGRectInset(view.frame, -_margin, -_lineGap / 2), point)) continue;
-        if (_sample) [self seekSampleTo:view.line.start]; else SGKaraokeSeek(view.line.start);
+        if (_sample) [self seekSampleTo:view.line.start]; else SGKaraokeSeek(MAX(0, view.line.start + SGKaraokePlayingOffsetMs()));
         SGPlayFeedback(SGFeedbackSkip);
         [self followSong];
         return;
@@ -1507,12 +1510,21 @@ typedef struct {
     if (hidden) [self stopShaderEffects];
 }
 
+// The profile or the phone's heat changed (on any thread): the running link takes its new rate.
+- (void)paceLink {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        float rate = SGPerfLyricsRate();
+        self->_link.preferredFrameRateRange = CAFrameRateRangeMake(MIN(30, rate), rate, MAX(rate, 60));
+    });
+}
+
 - (void)startLink {
     if (!self.window || _link) return;
     if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
     _link = [CADisplayLink displayLinkWithTarget:self selector:@selector(tick)];
-    // 60 a second is smooth for a word's sweep and half the power; 120 stays allowed for whatever else moves.
-    _link.preferredFrameRateRange = CAFrameRateRangeMake(30, 60, 120);
+    // 60 a second is smooth for a word's sweep and half the power; the profile says more or less (SGPerf.h).
+    float rate = SGPerfLyricsRate();
+    _link.preferredFrameRateRange = CAFrameRateRangeMake(MIN(30, rate), rate, MAX(rate, 60));
     [_link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
 }
 
@@ -2137,7 +2149,8 @@ static BOOL lyricsAreForeign(NSArray<SGKaraokeLine *> *lines, NSString *language
     _clock = raw < 0 || fabs(error) > kClockSnapMs ? reported : predicted + error * kClockPull;
     _reported = raw;
     _clockTime = shown;
-    return _clock;
+    // The song's own timing moves the lines, not the clock that follows the player.
+    return _clock - SGKaraokePlayingOffsetMs();
 }
 
 - (void)tick {
