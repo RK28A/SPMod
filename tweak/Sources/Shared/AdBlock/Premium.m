@@ -29,6 +29,9 @@ static NSDictionary<NSString *, id> *forcedAttributes(void) {
         @"player-license-v2": @"premium",
         @"product-expiry": yearOn,
         @"shuffle-eligible": @YES,
+        // A Free account's own says 1: the player then plays every list shuffled, with the shuffle button off,
+        // and mixes songs of its own in (device, 2026-12-06: a playlist out of order "in no shuffle").
+        @"shuffle": @NO,
         @"streaming-rules": @"",
         @"subscription-enddate": yearOn,
         @"type": @"premium",

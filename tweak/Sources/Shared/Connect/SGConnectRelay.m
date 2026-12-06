@@ -18,6 +18,7 @@
 #import <time.h>
 #import <unistd.h>
 #import "Core/SGLog.h"
+#import "Core/SGAppState.h"
 #import "Connect.h"
 
 ssize_t (*SGConnectRealSendto)(int, const void *, size_t, int, const struct sockaddr *, socklen_t);
@@ -34,7 +35,9 @@ static const uint64_t kRecordLife = 15 * NSEC_PER_SEC;
 // every two seconds or so while it plays, and on a busy Wi-Fi each round brings dozens of answers: with no limit
 // the relay passed about fifty a second, keeping the radio awake for a list that changes rarely. A different
 // question (a device's own record) is never held back.
-static const uint64_t kRepeatGap = 3 * NSEC_PER_SEC;
+// In front that is once in six seconds. Behind the lock screen, where nobody is looking at the list of
+// devices, once in forty-five: answered every three seconds the radio never slept while music played.
+static const uint64_t kRepeatGapFront = 6 * NSEC_PER_SEC, kRepeatGapBack = 45 * NSEC_PER_SEC;
 enum { kMaxRounds = 4, kMaxAddresses = 64, kMaxReplies = 32, kMaxRecords = 64 };
 
 static uint64_t now(void) { return clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW); }
@@ -314,7 +317,7 @@ BOOL SGConnectRelayQuery(int socket, const void *query, size_t length) {
     NSMutableData *question = [NSMutableData dataWithBytes:&family length:sizeof family];
     if (length > 2) [question appendBytes:(const uint8_t *)query + 2 length:length - 2];
     uint64_t was = [lastRun[question] unsignedLongLongValue];
-    BOOL allowed = !was || time - was >= kRepeatGap;
+    BOOL allowed = !was || time - was >= (SGAppInBackground() ? kRepeatGapBack : kRepeatGapFront);
     if (allowed) {
         lastRun[question] = @(time);
         ran++;
